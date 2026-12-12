@@ -19,3 +19,60 @@ export async function countOpenOpportunities(placeId: string): Promise<number> {
       and coalesce(g.verified_status, m.moderation) = 'verified'`
   return row?.n ?? 0
 }
+
+export type OpportunityCard = {
+  id: string
+  kind: string
+  title: string
+  description: string | null
+  taskBrief: string | null
+  tags: string[]
+  startsAt: Date | null
+  durationMinutes: number
+  capacity: number
+  seatsLeft: number
+  locationText: string | null
+  groupFormat: string
+  minAge: number
+  isDemo: boolean
+  hostName: string
+  hostFirstName: string | null
+  hostKind: 'org' | 'mentor'
+  complaintChannel: string | null
+}
+
+function cardQuery(locale: 'kk' | 'ru') {
+  const kk = locale === 'kk'
+  return db()`
+    select o.id, o.kind::text as kind,
+           case when ${kk} then coalesce(o.title_kk, o.title_ru) else o.title_ru end as title,
+           case when ${kk} then coalesce(o.description_kk, o.description_ru) else o.description_ru end as description,
+           o.task_brief as "taskBrief", o.tags, o.starts_at as "startsAt", o.duration_minutes as "durationMinutes",
+           o.capacity,
+           o.capacity - (select count(*)::int from bookings b where b.opportunity_id = o.id
+                          and b.status in ('requested', 'time_proposed', 'confirmed')) as "seatsLeft",
+           o.location_text as "locationText", o.group_format as "groupFormat", o.min_age as "minAge", o.is_demo as "isDemo",
+           coalesce(g.name, m.first_name) as "hostName",
+           coalesce(g.host_first_name, m.first_name) as "hostFirstName",
+           case when g.id is not null then 'org' else 'mentor' end as "hostKind",
+           g.complaint_channel as "complaintChannel"
+    from opportunities o
+    left join orgs g on g.id = o.org_id
+    left join mentors m on m.id = o.mentor_id
+    where o.status = 'published'
+      and coalesce(g.verified_status, m.moderation) = 'verified'
+      and (o.starts_at is null or o.starts_at > now())`
+}
+
+/** What a student can book now, soonest first; real before test data on the same day. */
+export async function listOpenOpportunities(placeId: string, locale: 'kk' | 'ru'): Promise<OpportunityCard[]> {
+  return db()<OpportunityCard[]>`
+    ${cardQuery(locale)} and o.place_id = ${placeId}
+    order by o.starts_at nulls last, o.is_demo`
+}
+
+/** One invitation; null if it is not (or no longer) open. */
+export async function getOpenOpportunity(id: string, locale: 'kk' | 'ru'): Promise<OpportunityCard | null> {
+  const [row] = await db()<OpportunityCard[]>`${cardQuery(locale)} and o.id = ${id}`
+  return row ?? null
+}

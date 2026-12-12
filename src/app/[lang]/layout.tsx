@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
+import { Suspense } from 'react'
 import '../globals.css'
 import { locales } from '@/i18n/config'
 import { getDictionary, getLocale } from '@/i18n/dictionaries'
-import { LangSwitch } from '@/components/ui/LangSwitch'
+import { LangLink, LangSwitch } from '@/components/ui/LangSwitch'
 import { Logo } from '@/components/ui/Logo'
 
 export function generateStaticParams() {
@@ -35,7 +36,9 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
             <Logo className="size-8" />
             <span className="font-display text-lg font-bold">{dict.brand.name}</span>
           </Link>
-          <LangSwitch current={locale} label={dict.common.switchTo} />
+          <Suspense fallback={<LangLink current={locale} label={dict.common.switchTo} />}>
+            <LangSwitch current={locale} label={dict.common.switchTo} />
+          </Suspense>
         </header>
         <main className="mx-auto max-w-3xl px-4 pb-24 pt-6">{children}</main>
         <footer className="mx-auto max-w-3xl space-y-2 px-4 pb-10 text-sm text-muted">

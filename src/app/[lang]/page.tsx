@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Suspense } from 'react'
 import { getDictionary, getLocale } from '@/i18n/dictionaries'
 import { LinkButton } from '@/components/ui/Button'
@@ -50,6 +51,9 @@ export default async function HomePage() {
           <Suspense fallback={<Skeleton className="h-16 w-full" />}>
             <OpenCounter dict={dict} locale={locale} placeId={PLACE_ID} />
           </Suspense>
+          <Link href={`/${locale}/opportunities`} className="text-sm font-semibold underline underline-offset-4 sm:col-span-2">
+            {dict.opps.all}
+          </Link>
         </div>
       </Pass>
 

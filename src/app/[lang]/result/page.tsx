@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
@@ -118,9 +119,14 @@ async function Result({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary 
       <section className="space-y-4 border-l-4 border-go pl-4">
         <p className="font-semibold">{dict.result.leaving}</p>
       </section>
-      <LinkButton href={`/${locale}/conditions`} variant="secondary" size="lg">
-        {dict.result.edit}
-      </LinkButton>
+      <div className="flex flex-wrap gap-3">
+        <LinkButton href={`/${locale}/opportunities`} size="lg">
+          {dict.opps.all}
+        </LinkButton>
+        <LinkButton href={`/${locale}/conditions`} variant="secondary" size="lg">
+          {dict.result.edit}
+        </LinkButton>
+      </div>
     </div>
   )
 }
@@ -136,10 +142,12 @@ function TodayItem({ pick, dict, locale }: { pick: TodayPick; dict: Dictionary; 
         : dict.result.todayNoDate
   const parts = [pick.hostName, when, typeof tags === 'string' ? interestNames(tags.split(','), dict) : null].filter(Boolean)
   return (
-    <li className="space-y-1" data-testid="today-pick">
-      <p className="font-semibold leading-snug">{pick.title}</p>
-      <p className="text-sm text-muted">{parts.join(' · ')}</p>
-      {pick.isDemo ? <DataBadge dict={dict} isDemo /> : null}
+    <li data-testid="today-pick">
+      <Link href={`/${locale}/o/${pick.opportunityId}`} className="pressable block space-y-1 rounded-xl py-1">
+        <span className="block font-semibold leading-snug underline decoration-accent decoration-2 underline-offset-4">{pick.title}</span>
+        <span className="block text-sm text-muted">{parts.join(' · ')}</span>
+        {pick.isDemo ? <DataBadge dict={dict} isDemo /> : null}
+      </Link>
     </li>
   )
 }
