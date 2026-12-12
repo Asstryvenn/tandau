@@ -125,6 +125,31 @@ export function OrgStatusButtons({ id, status, errors }: { id: string; status: O
   )
 }
 
+/** A 7-day sign-in link for the organization's cabinet; send it to the host from the team's work account. */
+export function OrgLoginLink({ id, errors }: { id: string; errors: Errors }) {
+  const { call, pending, error } = useApi(errors)
+  const [links, setLinks] = useState<{ ru: string; kk: string } | null>(null)
+  async function make() {
+    const data = await call<{ ruPath: string; kkPath: string }>(`/api/admin/orgs/${id}/login-link`, 'POST', {})
+    if (data) setLinks({ ru: location.origin + data.ruPath, kk: location.origin + data.kkPath })
+  }
+  return (
+    <div className="space-y-2">
+      <Button variant="secondary" onClick={make} loading={pending}>
+        {links ? 'Новая ссылка для входа' : 'Ссылка для входа в кабинет'}
+      </Button>
+      {links ? (
+        <div className="space-y-1 text-sm">
+          <p className="text-muted">Действует 7 дней. Новая ссылка отменяет старую.</p>
+          <p className="break-all font-mono" data-testid="org-login-url">{links.ru}</p>
+          <p className="break-all font-mono">{links.kk}</p>
+        </div>
+      ) : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
+    </div>
+  )
+}
+
 export function OppStatusSelect({ id, status, errors }: { id: string; status: string; errors: Errors }) {
   const { call, pending, error } = useApi(errors)
   return (

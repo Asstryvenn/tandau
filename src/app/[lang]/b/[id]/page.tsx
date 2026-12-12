@@ -50,7 +50,7 @@ async function Booking({ id, locale, dict }: { id: Promise<string>; locale: 'kk'
             <p className="font-semibold" data-testid="booking-status" data-status={b.status}>
               {dict.booking.status[b.status]}
             </p>
-            {b.status === 'time_proposed' && b.proposedAt ? <p>{fill(dict.booking.proposed, { time: formatSlotTime(b.proposedAt, locale) })}</p> : null}
+            {active && b.proposedAt ? <p>{fill(dict.booking.proposed, { time: formatSlotTime(b.proposedAt, locale) })}</p> : null}
             {b.contact ? <p>{fill(dict.booking.contact, { contact: b.contact })}</p> : null}
             <BookingActions
               bookingId={b.id}

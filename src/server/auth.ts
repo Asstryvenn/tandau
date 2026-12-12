@@ -61,12 +61,52 @@ export function clearStaffCookie(response: NextResponse): void {
   response.cookies.set(STAFF_COOKIE, '', { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 0 })
 }
 
-/** The caller's role or 401/403. Employer ('org') access is added with the employer cabinet. */
+/** The caller's role or 401/403. Staff cookie first; an employer cookie only where 'org' is allowed. */
 export async function requireActor(request: NextRequest, allowed: Actor['role'][]): Promise<Actor> {
   const role = readStaffToken(request.cookies.get(STAFF_COOKIE)?.value)
-  if (!role) throw new HttpError(401, 'unauthorized')
-  if (!allowed.includes(role)) throw new HttpError(403, 'forbidden')
-  return { role }
+  if (role && allowed.includes(role)) return { role }
+  if (allowed.includes('org')) {
+    const orgId = readOrgToken(request.cookies.get(ORG_COOKIE)?.value)
+    if (orgId) return { role: 'org', orgId }
+  }
+  if (role) throw new HttpError(403, 'forbidden')
+  throw new HttpError(401, 'unauthorized')
+}
+
+// Employer cabinet ----------------------------------------------------------
+
+export const ORG_COOKIE = 'tandau_org'
+/** An employer stays signed in for two weeks on their own phone. */
+const ORG_TTL_SEC = 14 * 24 * 3600
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/** Cookie value "orgId.expires.signature"; signed apart from staff tokens so one can't pass for the other. */
+export function orgToken(orgId: string, now = Date.now()): string {
+  const payload = `${orgId}.${Math.floor(now / 1000) + ORG_TTL_SEC}`
+  return `${payload}.${sign(`org:${payload}`)}`
+}
+
+export function readOrgToken(value: string | undefined, now = Date.now()): string | null {
+  const [orgId, exp, signature] = value?.split('.') ?? []
+  if (!orgId || !UUID.test(orgId) || !exp || !signature) return null
+  if (!sameText(signature, sign(`org:${orgId}.${exp}`))) return null
+  if (Number(exp) * 1000 < now) return null
+  return orgId
+}
+
+export function setOrgCookie(response: NextResponse, orgId: string): void {
+  // Lax, not Strict: employers open the cabinet from links in Telegram. The API only takes JSON (no form CSRF).
+  response.cookies.set(ORG_COOKIE, orgToken(orgId), { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: ORG_TTL_SEC })
+}
+
+export function clearOrgCookie(response: NextResponse): void {
+  response.cookies.set(ORG_COOKIE, '', { httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: 0 })
+}
+
+/** The employer's organization id for the current page request, or null. Still checked against the database by the caller. */
+export async function getOrgId(): Promise<string | null> {
+  await connection()
+  return readOrgToken((await cookies()).get(ORG_COOKIE)?.value)
 }
 
 /** The demo role may only touch test rows. */

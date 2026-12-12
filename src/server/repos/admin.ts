@@ -150,10 +150,10 @@ export async function quickDemo(actor: Actor): Promise<{ orgId: string; opportun
   return db().begin(async (tx) => {
     const [org] = await tx<{ id: string }[]>`
       insert into orgs (place_id, name, kind, description_ru, description_kk, tags, safe_formats, host_first_name,
-                        complaint_channel, verified_status, verified_by, verified_at, source, is_demo)
+                        contact_value, complaint_channel, verified_status, verified_by, verified_at, source, is_demo)
       values (${ACTIVE_PLACE}, 'Демо: фотостудия', 'business',
               'Тестовая организация, созданная кнопкой «Быстрое демо».', '«Жылдам демо» батырмасымен жасалған сынақ ұйымы.',
-              '{creative,business}', '{job_shadow}'::opp_kind[], 'Демо', 'через модератора Таңдау',
+              '{creative,business}', '{job_shadow}'::opp_kind[], 'Демо', 'тестовый контакт — в настоящей организации здесь будет её рабочий телефон', 'через модератора Таңдау',
               'verified', ${actor.role}, now(), 'быстрое демо', true)
       returning id`
     const [opp] = await tx<{ id: string }[]>`

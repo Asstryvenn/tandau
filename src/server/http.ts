@@ -1,4 +1,5 @@
 import 'server-only'
+import { unstable_rethrow } from 'next/navigation'
 import { z } from 'zod'
 
 /** An error that becomes a JSON response: { error: { code, messageKey } }. */
@@ -52,6 +53,8 @@ export function handle<Args extends unknown[]>(
     try {
       return await fn(...args)
     } catch (error) {
+      // Next.js signals (prerender bail-out, redirect, notFound) must pass through untouched.
+      unstable_rethrow(error)
       if (error instanceof HttpError) return errorResponse(error.status, error.code, error.messageKey)
       console.error(error)
       return errorResponse(500, 'internal')

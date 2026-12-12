@@ -11,6 +11,7 @@ import {
   OppForm,
   OppStatusSelect,
   OrgForm,
+  OrgLoginLink,
   OrgStatusButtons,
   StaffLogin,
 } from '@/components/admin/AdminClient'
@@ -106,6 +107,7 @@ async function Dashboard({ role, locale, dict }: { role: StaffRole; locale: stri
                 ) : null}
               </dl>
               <OrgStatusButtons id={org.id} status={org.verified_status} errors={dict.errors} />
+              {org.verified_status === 'verified' ? <OrgLoginLink id={org.id} errors={dict.errors} /> : null}
             </li>
           ))}
         </ul>
