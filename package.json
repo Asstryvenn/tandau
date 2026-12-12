@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "hash-password": "tsx scripts/hash-password.ts"
   },
   "dependencies": {
     "@fontsource-variable/montserrat": "^5.3.1",

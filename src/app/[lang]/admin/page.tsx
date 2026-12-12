@@ -1,0 +1,146 @@
+import { Suspense } from 'react'
+import type { Metadata } from 'next'
+import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
+import { getStaffRole, type StaffRole } from '@/server/auth'
+import { listOpportunities, listOrgs } from '@/server/repos/admin'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { Notice } from '@/components/ui/Notice'
+import {
+  DemoControls,
+  LogoutButton,
+  OppForm,
+  OppStatusSelect,
+  OrgForm,
+  OrgStatusButtons,
+  StaffLogin,
+} from '@/components/admin/AdminClient'
+
+// The team's tool: Russian only, never indexed (decision 30).
+export const metadata: Metadata = { title: 'Админка — Таңдау', robots: { index: false, follow: false } }
+
+export default async function AdminPage() {
+  const locale = await getLocale()
+  const dict = await getDictionary()
+  return (
+    <div className="space-y-8" lang="ru">
+      <h1 className="text-display">Админка</h1>
+      <Suspense fallback={<Skeleton className="h-80 w-full" />}>
+        <AdminGate locale={locale} dict={dict} />
+      </Suspense>
+    </div>
+  )
+}
+
+async function AdminGate({ locale, dict }: { locale: string; dict: Dictionary }) {
+  const role = await getStaffRole()
+  if (!role) {
+    return (
+      <section className="space-y-4">
+        <p className="text-muted">
+          Вход для команды и жюри. Пароль для жюри указан в README: с ним видны и меняются только тестовые данные.
+        </p>
+        <StaffLogin errors={dict.errors} />
+      </section>
+    )
+  }
+  return <Dashboard role={role} locale={locale} dict={dict} />
+}
+
+const STATUS = { pending: 'ждёт проверки', verified: 'проверена', blocked: 'заблокирована' } as const
+const dateFmt = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Etc/GMT-5', dateStyle: 'medium', timeStyle: 'short' })
+
+async function Dashboard({ role, locale, dict }: { role: StaffRole; locale: string; dict: Dictionary }) {
+  const actor = { role }
+  const [orgs, opps] = await Promise.all([listOrgs(actor), listOpportunities(actor)])
+  const labels = { interests: dict.interests, kinds: dict.kinds }
+  return (
+    <div className="space-y-10">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="font-semibold">{role === 'admin' ? 'Вы вошли как администратор.' : 'Демо-вход для жюри.'}</p>
+        <LogoutButton errors={dict.errors} />
+      </div>
+      {role === 'demo' ? (
+        <Notice>Вам видны только тестовые организации и приглашения. Всё, что вы создадите, тоже будет тестовым и удалится кнопкой «Сбросить».</Notice>
+      ) : null}
+
+      <section className="space-y-3" aria-labelledby="demo-title">
+        <h2 id="demo-title" className="text-title">Демо за минуту</h2>
+        <p className="text-sm text-muted">«Быстрое демо» создаёт проверенную тестовую организацию и одно приглашение. «Сбросить» удаляет все записи с пометкой «тестовые».</p>
+        <DemoControls errors={dict.errors} locale={locale} />
+      </section>
+
+      <section className="space-y-4" aria-labelledby="orgs-title">
+        <h2 id="orgs-title" className="text-title">Организации · {orgs.length}</h2>
+        {orgs.length === 0 ? <p className="text-muted">Пока ни одной.</p> : null}
+        <ul className="divide-y divide-line border-y border-line">
+          {orgs.map((org) => (
+            <li key={org.id} className="space-y-3 py-4">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h3 className="font-display text-lg font-semibold">{org.name}</h3>
+                <span className={org.verified_status === 'verified' ? 'text-sm font-semibold text-stay' : org.verified_status === 'blocked' ? 'text-sm font-semibold text-danger' : 'text-sm font-semibold text-warn'}>
+                  {STATUS[org.verified_status]}
+                </span>
+                {org.is_demo ? <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-bold text-warn">ТЕСТ</span> : null}
+              </div>
+              <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[10rem_1fr]">
+                <dt className="text-muted">Источник</dt>
+                <dd>{org.source}</dd>
+                {org.contact_value ? (
+                  <>
+                    <dt className="text-muted">Контакт</dt>
+                    <dd>
+                      {org.host_first_name ? `${org.host_first_name}, ` : ''}
+                      {org.contact_channel}: {org.contact_value}
+                    </dd>
+                  </>
+                ) : null}
+                <dt className="text-muted">Приглашений</dt>
+                <dd>{org.opportunities}</dd>
+                {org.verified_at ? (
+                  <>
+                    <dt className="text-muted">Решение</dt>
+                    <dd>
+                      {org.verified_by}, {dateFmt.format(org.verified_at)}
+                    </dd>
+                  </>
+                ) : null}
+              </dl>
+              <OrgStatusButtons id={org.id} status={org.verified_status} errors={dict.errors} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="space-y-4" aria-labelledby="org-new">
+        <h2 id="org-new" className="text-title">Добавить организацию</h2>
+        <p className="text-sm text-muted">Только с согласия организации. Без личных телефонов: рабочий канал или Telegram-бот.</p>
+        <OrgForm errors={dict.errors} labels={labels} />
+      </section>
+
+      <section className="space-y-4" aria-labelledby="opps-title">
+        <h2 id="opps-title" className="text-title">Приглашения · {opps.length}</h2>
+        {opps.length === 0 ? <p className="text-muted">Пока ни одного.</p> : null}
+        <ul className="divide-y divide-line border-y border-line">
+          {opps.map((o) => (
+            <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div>
+                <p className="font-semibold">
+                  {o.title_ru} {o.is_demo ? <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-bold text-warn">ТЕСТ</span> : null}
+                </p>
+                <p className="text-sm text-muted">
+                  {o.org_name} · {dict.kinds[o.kind as keyof Dictionary['kinds']] ?? o.kind} · {o.starts_at ? dateFmt.format(o.starts_at) : 'время по договорённости'} · мест: {o.capacity}
+                </p>
+              </div>
+              <OppStatusSelect id={o.id} status={o.status} errors={dict.errors} />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="space-y-4" aria-labelledby="opp-new">
+        <h2 id="opp-new" className="text-title">Добавить приглашение</h2>
+        <OppForm errors={dict.errors} labels={labels} orgs={orgs.filter((o) => o.verified_status !== 'blocked').map((o) => ({ id: o.id, name: o.name }))} />
+      </section>
+    </div>
+  )
+}

@@ -22,7 +22,7 @@ export function CountUp({ value, className }: { value: number; className?: strin
       setShown(Math.round(eased * value))
       if (p < 1) frame = requestAnimationFrame(tick)
     }
-    setShown(0)
+    // The first frame (p close to 0) shows about 0, so no setState is needed here.
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [value])

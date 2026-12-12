@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test'
+
+test('jury demo login: quick demo appears in the lists, reset removes it, real home stays honest', async ({ page }) => {
+  await page.goto('/ru/admin')
+  await page.getByLabel('Пароль').fill('wrong password')
+  await page.getByRole('button', { name: 'Войти' }).click()
+  await expect(page.getByText('Пароль не подошёл.')).toBeVisible()
+
+  await page.getByLabel('Пароль').fill('e2e-demo-pass')
+  await page.getByRole('button', { name: 'Войти' }).click()
+  await expect(page.getByText('Демо-вход для жюри.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Быстрое демо' }).click()
+  await expect(page.getByText(/Создано: «Демо: фотостудия»/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Демо: фотостудия' })).toBeVisible()
+  await expect(page.getByText('Съёмка с фотографом', { exact: false }).first()).toBeVisible()
+
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: 'Сбросить тестовые данные' }).click()
+  await expect(page.getByText(/Удалено тестовых записей: \d+/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Демо: фотостудия' })).toHaveCount(0)
+  await expect(page.getByText('Пока ни одной.')).toBeVisible()
+})
+
+test('home shows checked numbers, each with a source link', async ({ page }) => {
+  await page.goto('/kk')
+  await expect(page.getByRole('heading', { name: 'Сандар не дейді' })).toBeVisible()
+  await expect(page.getByText('−5,2%')).toBeVisible()
+  const sources = page.locator('#facts-title ~ ul a[href^="https://"]')
+  await expect(sources).toHaveCount(5)
+  const width = await page.evaluate(() => document.documentElement.scrollWidth)
+  expect(width).toBeLessThanOrEqual(page.viewportSize()!.width)
+})

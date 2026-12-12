@@ -18,8 +18,12 @@ export function errorResponse(status: number, code: string, messageKey = `errors
 
 const MAX_BODY_BYTES = 16 * 1024
 
-/** Reads and validates a JSON body. Rejects bodies over 16 KB. */
+/** Reads and validates a JSON body. Rejects other content types and bodies over 16 KB. */
 export async function readJson<S extends z.ZodType>(request: Request, schema: S): Promise<z.infer<S>> {
+  // Only JSON: a plain HTML form on another site cannot send it, which blocks cross-site form posts.
+  if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
+    throw new HttpError(415, 'unsupported_media_type')
+  }
   const length = Number(request.headers.get('content-length') ?? 0)
   if (length > MAX_BODY_BYTES) throw new HttpError(413, 'body_too_large')
   let raw: string

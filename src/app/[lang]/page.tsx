@@ -5,6 +5,7 @@ import { Pass } from '@/components/ui/Pass'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Skyline } from '@/components/ui/Skyline'
 import { OpenCounter } from '@/components/features/OpenCounter'
+import { FactsList } from '@/components/features/FactsList'
 
 const PLACE_ID = 'temirtau'
 const HOME_FORMATS = ['job_shadow', 'micro_task', 'mentor_call'] as const
@@ -64,6 +65,16 @@ export default async function HomePage() {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section aria-labelledby="facts-title" className="space-y-3">
+        <h2 id="facts-title" className="text-title">
+          {dict.home.factsTitle}
+        </h2>
+        <p className="text-sm text-muted">{dict.home.factsNote}</p>
+        <Suspense fallback={<Skeleton className="h-48 w-full" />}>
+          <FactsList dict={dict} locale={locale} placeId={PLACE_ID} />
+        </Suspense>
       </section>
 
       <section className="space-y-4 border-l-4 border-go pl-4">
