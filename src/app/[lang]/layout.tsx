@@ -33,7 +33,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
         <header className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-4">
           <Link href={`/${locale}`} className="flex min-h-11 items-center gap-2" aria-label={dict.brand.name}>
             <Logo className="size-8" />
-            <span className="font-[family-name:var(--font-display)] text-lg font-bold">{dict.brand.name}</span>
+            <span className="font-display text-lg font-bold">{dict.brand.name}</span>
           </Link>
           <LangSwitch current={locale} label={dict.common.switchTo} />
         </header>

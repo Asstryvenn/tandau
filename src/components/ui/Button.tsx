@@ -9,12 +9,12 @@ const variants: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-accent-ink shadow-card hover:brightness-110',
   secondary: 'bg-surface text-ink border border-line shadow-card hover:bg-surface-2',
   ghost: 'bg-transparent text-ink hover:bg-surface-2',
-  danger: 'bg-danger text-white hover:brightness-110',
-  stay: 'bg-stay text-white shadow-card hover:brightness-110',
-  go: 'bg-go text-white shadow-card hover:brightness-110',
+  danger: 'bg-danger text-on-danger hover:brightness-110',
+  stay: 'bg-stay text-on-stay shadow-card hover:brightness-110',
+  go: 'bg-go text-on-go shadow-card hover:brightness-110',
 }
 const sizes: Record<Size, string> = {
-  md: 'min-h-11 px-5 text-[0.95rem]',
+  md: 'min-h-11 px-5 text-sm',
   lg: 'min-h-14 px-7 text-base',
 }
 
