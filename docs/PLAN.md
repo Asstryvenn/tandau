@@ -217,7 +217,7 @@ RLS включён на **всех** таблицах, политик для `an
 
 **Files:** `src/lib/match/types.ts`, `src/lib/match/match.ts`, `src/server/repos/place-snapshot.ts`, `src/app/api/conditions/**`, `src/app/[locale]/conditions/page.tsx`, `src/app/[locale]/result/page.tsx`, `supabase/migrations/0004_conditions.sql` (каталог условий на kk/ru).
 
-Каталог условий (правило): `field:it|medicine|engineering|education|creative|business|service|agro` (field), `salary_from` (salary, параметр в тенге), `try_first` (opportunities), `mentor` (mentors), `study_nearby` (org_kind college/university), `housing` (cost — показывает диапазон аренды, статус `have` если есть данные), `community` (всегда `unknown` + «как проверить самому»).
+Каталог условий (правило): `field:it|engineering|medicine|education|creative|business|service|law` (тот же список, что интересы в онбординге, `src/lib/catalog/interests.ts`) (field), `salary_from` (salary, параметр в тенге), `try_first` (opportunities), `mentor` (mentors), `study_nearby` (org_kind college/university), `housing` (cost — показывает диапазон аренды, статус `have` если есть данные), `community` (всегда `unknown` + «как проверить самому»).
 
 **Interfaces — Produces:**
 ```ts
