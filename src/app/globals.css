@@ -1,0 +1,201 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/montserrat/wght.css';
+@import '@fontsource-variable/unbounded/wght.css';
+
+/*
+  Design tokens. Palette: warm paper (steppe dust), deep ink, one sun accent,
+  and two equally strong path colors: steppe green (stay) and sky blue (go).
+  All text/background pairs below are checked for WCAG AA contrast.
+*/
+:root {
+  --bg: #faf6ef;
+  --surface: #ffffff;
+  --surface-2: #f3ede3;
+  --ink: #1b1a2b;
+  --muted: #5f596b;
+  --line: #e6dfd3;
+  --accent: #c93f0b;
+  --accent-ink: #ffffff;
+  --accent-soft: #ffe8d9;
+  --stay: #2f6f4e;
+  --stay-soft: #dff0e6;
+  --go: #2557a7;
+  --go-soft: #e0e9f8;
+  --warn: #8a5a00;
+  --warn-soft: #fff1cc;
+  --danger: #b42318;
+  --focus: #2557a7;
+
+  --shadow-card: 0 1px 2px rgb(27 26 43 / 0.06), 0 8px 24px -12px rgb(27 26 43 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(27 26 43 / 0.08), 0 18px 40px -16px rgb(27 26 43 / 0.28);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Spring-like overshoot curve; falls back to --ease-out where linear() is unsupported. */
+  --ease-spring: var(--ease-out);
+
+  color-scheme: light dark;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(
+      0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077,
+      1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%,
+      1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1
+    );
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12111c;
+    --surface: #1c1b29;
+    --surface-2: #252436;
+    --ink: #f3efe7;
+    --muted: #b3adbf;
+    --line: #34324a;
+    --accent: #ff8a5c;
+    --accent-ink: #1b1a2b;
+    --accent-soft: #3a2219;
+    --stay: #7fd3a6;
+    --stay-soft: #19302a;
+    --go: #8fb4ff;
+    --go-soft: #1b2742;
+    --warn: #ffd166;
+    --warn-soft: #3a2f12;
+    --danger: #ff8a80;
+    --focus: #8fb4ff;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+    --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.5), 0 18px 40px -16px rgb(0 0 0 / 0.7);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-stay: var(--stay);
+  --color-stay-soft: var(--stay-soft);
+  --color-go: var(--go);
+  --color-go-soft: var(--go-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --font-sans: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Unbounded Variable', 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 24px;
+  --radius-field: 16px;
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+  --ease-out: var(--ease-out);
+  --ease-spring: var(--ease-spring);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+}
+
+/* Fluid type scale. Long Kazakh words must wrap instead of overflowing on 360px screens. */
+.text-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 1.2rem + 2.6vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  hyphens: auto;
+}
+.text-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.25rem, 1rem + 1.2vw, 1.75rem);
+  line-height: 1.2;
+  hyphens: auto;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* Press feedback: only transform, spring back on release. */
+.pressable {
+  transition: transform 420ms var(--ease-spring), box-shadow 200ms var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.pressable:active {
+  transform: scale(0.97);
+  transition-duration: 90ms;
+}
+
+/* Staggered appearance for lists: set --i on each item. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise-in {
+  animation: rise-in 520ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 25%, var(--line) 50%, var(--surface-2) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* Lite mode (slow network / weak device) and reduced motion: keep it calm and cheap. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+html[data-lite] *,
+html[data-lite] *::before,
+html[data-lite] *::after {
+  animation: none !important;
+  transition-duration: 1ms !important;
+  box-shadow: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--ease-out);
+}

@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test'
+
+const KAZAKH_GLYPHS = 'Әә Ғғ Ққ Ңң Өө Ұұ Үү Һһ Іі'
+
+test('root redirects to a language and both languages render', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/(ru|kk)$/)
+
+  await page.goto('/ru')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Остаться или уехать')
+  await page.goto('/kk')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Қалу ма, кету ме')
+})
+
+test('language switch keeps the page and remembers the choice', async ({ page }) => {
+  await page.goto('/ru')
+  await page.getByRole('link', { name: 'Қазақша' }).click()
+  await expect(page).toHaveURL(/\/kk$/)
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/kk$/)
+})
+
+test('Kazakh letters render in the display font without fallback', async ({ page }) => {
+  await page.goto('/kk')
+  await page.evaluate((text) => {
+    const el = document.createElement('h2')
+    el.className = 'text-display'
+    el.id = 'glyphs'
+    el.textContent = text
+    document.querySelector('main')?.prepend(el)
+  }, KAZAKH_GLYPHS)
+  await page.evaluate(() => document.fonts.ready)
+  const ok = await page.evaluate(() => document.fonts.check('700 32px "Unbounded Variable"', 'ӘәҒғҚқҢңӨөҰұҮүҺһІі'))
+  expect(ok).toBe(true)
+  await page.screenshot({ path: 'test-results/kk-glyphs.png' })
+})
+
+test('no horizontal scroll on a 360px screen in Kazakh', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 })
+  await page.goto('/kk')
+  const width = await page.evaluate(() => document.scrollingElement!.scrollWidth)
+  expect(width).toBeLessThanOrEqual(360)
+})

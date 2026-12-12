@@ -1,0 +1,55 @@
+import type { Metadata, Viewport } from 'next'
+import Link from 'next/link'
+import '../globals.css'
+import { locales } from '@/i18n/config'
+import { getDictionary, getLocale } from '@/i18n/dictionaries'
+import { LangSwitch } from '@/components/ui/LangSwitch'
+import { Logo } from '@/components/ui/Logo'
+
+export function generateStaticParams() {
+  return locales.map((lang) => ({ lang }))
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const dict = await getDictionary()
+  return { title: dict.meta.title, description: dict.meta.description }
+}
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#faf6ef' },
+    { media: '(prefers-color-scheme: dark)', color: '#12111c' },
+  ],
+}
+
+export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
+  const locale = await getLocale()
+  const dict = await getDictionary()
+  return (
+    <html lang={locale}>
+      <body className="min-h-dvh">
+        <header className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-4">
+          <Link href={`/${locale}`} className="flex min-h-11 items-center gap-2" aria-label={dict.brand.name}>
+            <Logo className="size-8" />
+            <span className="font-[family-name:var(--font-display)] text-lg font-bold">{dict.brand.name}</span>
+          </Link>
+          <LangSwitch current={locale} label={dict.common.switchTo} />
+        </header>
+        <main className="mx-auto max-w-3xl px-4 pb-24 pt-6">{children}</main>
+        <footer className="mx-auto max-w-3xl space-y-2 px-4 pb-10 text-sm text-muted">
+          <nav className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link className="underline underline-offset-2" href={`/${locale}/privacy`}>
+              {dict.footer.privacy}
+            </Link>
+            <Link className="underline underline-offset-2" href={`/${locale}/rules`}>
+              {dict.footer.rules}
+            </Link>
+          </nav>
+          <p>{dict.footer.demoNote}</p>
+        </footer>
+      </body>
+    </html>
+  )
+}
