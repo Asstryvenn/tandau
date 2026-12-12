@@ -6,7 +6,7 @@
 
 **Architecture:** Один Next.js-проект (App Router) на Vercel (fra1): страницы на серверных компонентах + route handlers `/api/*`. Данные — Postgres в Supabase (Франкфурт), доступ **только с сервера** через `postgres.js` по пулеру; в браузер не уходят ни ключи БД, ни supabase-js. Вся «умная» логика — чистые TypeScript-функции (сопоставление условий, автомат статусов брони, калькулятор, метрики, SUS), покрытые unit-тестами.
 
-**Tech Stack:** Next.js 16 + TypeScript + Tailwind CSS v4, next-intl (kk/ru), postgres.js, zod, Supabase Postgres 17 (+RLS), Vitest + PGlite (Postgres в WASM для тестов БД), Playwright, Telegram Bot API (fetch), Leaflet (лениво, только экран карты), qrcode, next/og.
+**Tech Stack:** Next.js 16 + TypeScript + Tailwind CSS v4, встроенный i18n Next (`[lang]` + JSON-словари, kk/ru), postgres.js, zod, Supabase Postgres 17 (+RLS), Vitest + PGlite (Postgres в WASM для тестов БД), Playwright, Telegram Bot API (fetch), Leaflet (лениво, только экран карты), qrcode, next/og.
 
 **Spec:** бриф команды «ПРОМПТ ДЛЯ CLAUDE CODE — Youthera Hackathon 2026» (первое сообщение сессии). Обязательные требования перенесены в разделы «Глобальные ограничения» и задачи ниже. Решения — в `docs/DECISIONS.md`.
 
