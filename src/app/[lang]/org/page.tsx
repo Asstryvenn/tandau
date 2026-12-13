@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
 import { fill } from '@/i18n/format'
+import { canRepeatOpportunity } from '@/lib/repeat-opportunity'
 import { formatSlotTime } from '@/lib/format'
 import { nextStatus, type BookingStatus } from '@/lib/booking/state'
 import { getOrgId } from '@/server/auth'
@@ -40,6 +41,7 @@ async function Cabinet({ locale, dict, created }: { locale: 'kk' | 'ru'; dict: D
   const org = await getOrgCabinet(orgId)
   if (!org) return <Message title={dict.org.title} text={dict.org.blocked} />
   const [bookings, slots, justCreated] = await Promise.all([listOrgBookings(orgId, locale), listOrgOpportunities(orgId, locale), created])
+  const now = Date.now()
   const t = { org: dict.org, errors: dict.errors }
 
   return (
@@ -103,7 +105,12 @@ async function Cabinet({ locale, dict, created }: { locale: 'kk' | 'ru'; dict: D
                 </p>
                 {s.isDemo ? <DataBadge dict={dict} isDemo /> : null}
               </div>
-              {s.status !== 'draft' ? <SlotStatusButton id={s.id} status={s.status} t={t} /> : null}
+              <div className="flex flex-wrap gap-2">
+                {canRepeatOpportunity(s, now) && (!org.safeFormats.length || org.safeFormats.includes(s.kind)) ? (
+                  <LinkButton href={`/${locale}/org/new?repeat=${s.id}`} variant="secondary">{dict.org.repeatSlot}</LinkButton>
+                ) : null}
+                {s.status !== 'draft' ? <SlotStatusButton id={s.id} status={s.status} t={t} /> : null}
+              </div>
             </li>
           ))}
         </ul>

@@ -31,6 +31,8 @@ export const orgOppCreateSchema = z.object({
   titleRu: z.string().trim().min(3).max(140),
   titleKk: optionalText(140),
   descriptionRu: optionalText(2000),
+  descriptionKk: optionalText(2000),
+  publicationId: z.uuid().optional(),
   taskBrief: optionalText(2000),
   tags: z.array(z.enum(INTERESTS)).min(1).max(3),
   startsAt: z.iso.datetime({ offset: true }).refine((v) => new Date(v).getTime() > Date.now(), 'past'),

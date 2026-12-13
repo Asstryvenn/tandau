@@ -9,7 +9,7 @@ import { GET as listOrgs } from '@/app/api/admin/orgs/route'
 import { POST as orgLogin } from '@/app/api/org/login/route'
 import { PATCH as orgPatchBooking } from '@/app/api/org/bookings/[id]/route'
 import { POST as orgCreateOpp } from '@/app/api/org/opportunities/route'
-import { PATCH as orgPatchOpp } from '@/app/api/org/opportunities/[id]/route'
+import { GET as template, PATCH as orgPatchOpp } from '@/app/api/org/opportunities/[id]/route'
 import { GET as openList } from '@/app/api/opportunities/route'
 import { orgToken, staffToken } from '@/server/auth'
 import { db } from '@/server/db'
@@ -213,3 +213,31 @@ describe('POST /api/org/opportunities', () => {
   })
 })
 
+
+describe('repeat an opportunity', () => {
+  beforeEach(resetDb)
+
+  it('copies only a past invitation of the signed-in host and leaves scheduling out of the template', async () => {
+    const host = await makeOrg()
+    const old = await makeOpportunity({ orgId: host, startsAt: inDays(-2), tags: ['it'], titleKk: 'Тест атауы' })
+    const future = await makeOpportunity({ orgId: host, startsAt: inDays(2) })
+    const other = await makeOrg()
+    const load = (id: string, orgId: string) => template(req(`${B}/org/opportunities/${id}`, { method: 'GET', cookie: asOrg(orgId) }), ctx(id))
+    expect((await load(old, other)).status).toBe(404)
+    expect((await load(future, host)).status).toBe(404)
+    const copy = await load(old, host)
+    expect(copy.status).toBe(200)
+    const body = (await copy.json()).template
+    expect(body).toMatchObject({ titleKk: 'Тест атауы', tags: ['it'] })
+    expect(body).not.toHaveProperty('startsAt')
+    expect(body).not.toHaveProperty('capacity')
+    const proposal = { ...goodOpp, ...body, publicationId: randomUUID() }
+    const publish = () => orgCreateOpp(req(`${B}/org/opportunities`, { body: proposal, cookie: asOrg(host) }))
+    const first = await publish()
+    expect(first.status).toBe(201)
+    const { id } = await first.json()
+    expect(id).not.toBe(old)
+    expect((await (await publish()).json()).id).toBe(id)
+    expect(await db()`select id from opportunities where org_id = ${host}`).toHaveLength(3)
+  })
+})

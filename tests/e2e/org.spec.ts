@@ -82,3 +82,38 @@ test('a sign-in link that is wrong explains what to do; the cabinet without a li
   await page.goto('/ru/org/safety')
   await expect(page.getByRole('link', { name: 'Трудовой кодекс РК на adilet.zan.kz' })).toHaveAttribute('href', 'https://adilet.zan.kz/rus/docs/K1500000414')
 })
+
+test('repeat a completed demo visit with new date and capacity at 360px', async ({ page, browser }) => {
+  const team = await browser.newContext()
+  try {
+    const { orgId } = await teamWithQuickDemo(team.request)
+    const old = await team.request.post('/api/admin/opportunities', { data: {
+      orgId, kind: 'job_shadow', titleRu: 'QA: повтор пробы', startsAt: '2020-01-01T10:00:00+05:00',
+      tags: ['creative'], durationMinutes: 90, capacity: 5, groupFormat: 'group', locationText: 'QA',
+    } })
+    expect(old.status()).toBe(201)
+    const { id } = await old.json()
+    expect((await team.request.patch(`/api/admin/opportunities/${id}`, { data: { status: 'published' } })).status()).toBe(200)
+    const token = (await loginPath(team.request, orgId, 'kk')).split('/login/')[1]
+    expect((await page.request.post('/api/org/login', { data: { token } })).status()).toBe(200)
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.goto('/kk/org')
+    const visits = page.getByTestId('org-slot').filter({ hasText: 'QA: повтор пробы' })
+    await visits.getByRole('link', { name: kk.org.repeatSlot }).click()
+    await expect(page.getByLabel(kk.org.form.titleRu, { exact: true })).toHaveValue('QA: повтор пробы')
+    await page.getByRole('button', { name: kk.common.next }).click()
+    const date = page.getByLabel(kk.org.form.time)
+    const capacity = page.getByLabel(kk.org.form.capacity)
+    await expect(date).toHaveValue('')
+    await expect(capacity).toHaveValue('')
+    await date.fill('2030-03-15T10:00')
+    await capacity.fill('2')
+    await page.getByRole('button', { name: kk.common.next }).click()
+    await page.getByLabel(kk.org.form.safetyAgree).check()
+    await page.getByRole('button', { name: kk.org.form.publish }).click()
+    await expect(visits).toHaveCount(2)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  } finally {
+    await team.close()
+  }
+})
