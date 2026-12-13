@@ -124,6 +124,20 @@ export function assertCanTouch(actor: Actor, row: { is_demo: boolean }): void {
   if (actor.role === 'demo' && !row.is_demo) throw new HttpError(403, 'forbidden')
 }
 
+/**
+ * Test data (is_demo) is shown only to a browser signed in as team or jury (decision 103).
+ * A real student who never signed in sees real records only, so a test organization created
+ * under the public demo password never reaches them.
+ */
+export function isStaffRequest(request: NextRequest): boolean {
+  return readStaffToken(request.cookies.get(STAFF_COOKIE)?.value) !== null
+}
+
+/** Same rule for server components. */
+export async function canSeeDemo(): Promise<boolean> {
+  return (await getStaffRole()) !== null
+}
+
 /** The staff role of the current page request (server components), or null. */
 export async function getStaffRole(): Promise<StaffRole | null> {
   // Expiry check reads the clock: render at request time, never in a prefetch prerender.

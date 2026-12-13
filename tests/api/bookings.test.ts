@@ -9,6 +9,7 @@ import { GET as parentView } from '@/app/api/parent/[token]/route'
 import { POST as parentAck } from '@/app/api/parent/[token]/ack/route'
 import { POST as complain } from '@/app/api/complaints/route'
 import { db } from '@/server/db'
+import { STAFF_COOKIE, staffToken } from '@/server/auth'
 import { resetDb } from '../helpers/db'
 import { makeOpportunity, makeOrg } from '../helpers/factories'
 
@@ -42,6 +43,17 @@ describe('POST /api/bookings', () => {
     expect(again.bookingId).toBe(a.bookingId)
     expect(again.parentPath).toBeNull()
     expect((await db()`select count(*)::int as n from bookings`)[0]!.n).toBe(1)
+  })
+
+  it('a test invitation cannot be booked without the team/jury sign-in (404); with it the booking is a test one', async () => {
+    const cookie = await student()
+    const opp = await makeOpportunity({ orgId: await makeOrg({ isDemo: true }), startsAt: future(), isDemo: true })
+    const body = () => ({ opportunityId: opp, idempotencyKey: randomUUID() })
+    expect((await book(req(`${B}/bookings`, { body: body(), cookie }))).status).toBe(404)
+    expect((await db()`select count(*)::int as n from bookings`)[0]!.n).toBe(0)
+    const jury = `${cookie}; ${STAFF_COOKIE}=${staffToken('demo')}`
+    expect((await book(req(`${B}/bookings`, { body: body(), cookie: jury }))).status).toBe(201)
+    expect((await db()`select is_demo from bookings`)[0]!.is_demo).toBe(true)
   })
 
   it('another student cannot see the booking (404), and cannot reuse its key', async () => {

@@ -14,6 +14,8 @@ test('a held meeting becomes a contact: employer marks it, both sides leave feed
   expect((await team.request.patch(`/api/admin/opportunities/${oppId}`, { data: { status: 'published' } })).status()).toBe(200)
 
   await page.request.post('/api/sessions', { data: { lang: 'ru', gradeBand: '9', interests: ['creative'], baselineContacts: 0 } })
+  // Test invitations are shown only to a browser signed in as team or jury.
+  expect((await juryLogin(page.request)).status()).toBe(200)
   await page.goto(`/ru/o/${oppId}`)
   await page.getByLabel(/Как к тебе обращаться/).fill('Арман')
   await page.getByRole('button', { name: 'Записаться' }).click()

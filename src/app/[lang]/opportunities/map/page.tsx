@@ -4,6 +4,7 @@ import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
 import { fill } from '@/i18n/format'
 import { HOME_PLACE } from '@/lib/calc/places'
 import { listTeenOrgs } from '@/server/repos/teen-orgs'
+import { canSeeDemo } from '@/server/auth'
 import { LinkButton } from '@/components/ui/Button'
 import { DataBadge } from '@/components/ui/DataBadge'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -36,7 +37,7 @@ export default async function MapPage() {
 
 async function Orgs({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary }) {
   await connection()
-  const orgs = (await listTeenOrgs(HOME_PLACE)).filter((o) => o.status === 'verified' && o.acceptsTeens)
+  const orgs = (await listTeenOrgs(HOME_PLACE, await canSeeDemo())).filter((o) => o.status === 'verified' && o.acceptsTeens)
   const m = dict.map
   const href = `/${locale}/opportunities`
   const points = orgs.flatMap((o) =>

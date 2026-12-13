@@ -1,10 +1,10 @@
 import 'server-only'
 import { db } from '@/server/db'
-import { seatsTaken } from '@/server/repos/fragments'
+import { seatsTaken, visible } from '@/server/repos/fragments'
 import type { PlaceSnapshot, SnapshotCareerStep, SnapshotCost, SnapshotMentor, SnapshotOpportunity, SnapshotOrg } from '@/lib/match/types'
 
 /** Everything the matching needs about one place, in the student's language. Test rows included and marked. */
-export async function loadPlaceSnapshot(placeId: string, locale: 'kk' | 'ru'): Promise<PlaceSnapshot> {
+export async function loadPlaceSnapshot(placeId: string, locale: 'kk' | 'ru', demo: boolean): Promise<PlaceSnapshot> {
   const kk = locale === 'kk'
   const sql = db()
   const [opportunities, orgs, mentors, careerSteps, costs, avg] = await Promise.all([
@@ -19,25 +19,25 @@ export async function loadPlaceSnapshot(placeId: string, locale: 'kk' | 'ru'): P
       from opportunities o
       left join orgs g on g.id = o.org_id
       left join mentors m on m.id = o.mentor_id
-      where o.place_id = ${placeId} and o.status = 'published'
+      where o.place_id = ${placeId} and o.status = 'published' and ${visible(demo)}
       order by o.starts_at nulls last`,
     sql<SnapshotOrg[]>`
       select id, name, kind, tags, verified_status::text as status, is_demo as "isDemo"
-      from orgs where place_id = ${placeId} and verified_status <> 'blocked'`,
+      from orgs where place_id = ${placeId} and verified_status <> 'blocked' and (${demo} or not is_demo)`,
     sql<SnapshotMentor[]>`
       select id, first_name as name,
              case when ${kk} then coalesce(profession_kk, profession_ru) else profession_ru end as profession,
              tags, is_demo as "isDemo"
-      from mentors where place_id = ${placeId} and moderation = 'verified'`,
+      from mentors where place_id = ${placeId} and moderation = 'verified' and (${demo} or not is_demo)`,
     sql<(Omit<SnapshotCareerStep, 'source'> & { source_name: string; source_url: string | null; as_of: Date })[]>`
       select s.id, case when ${kk} then coalesce(s.role_kk, s.role_ru) else s.role_ru end as role, p.tags,
              s.salary_min as "salaryMin", s.salary_max as "salaryMax", s.is_demo as "isDemo",
              s.source as source_name, s.source_url, s.as_of
       from career_steps s join career_paths p on p.id = s.path_id
-      where p.place_id = ${placeId}`,
+      where p.place_id = ${placeId} and (${demo} or not s.is_demo)`,
     sql<(Omit<SnapshotCost, 'source'> & { source_name: string; source_url: string | null; as_of: Date })[]>`
       select id, item, amount_min as min, amount_max as max, is_demo as "isDemo", source as source_name, source_url, as_of
-      from cost_items where place_id = ${placeId}
+      from cost_items where place_id = ${placeId} and (${demo} or not is_demo)
       order by is_demo, as_of desc`,
     sql<{ value_text: string; period: string; source_name: string; source_url: string }[]>`
       select value_text, period, source_name, source_url from facts where key = 'temirtau_avg_salary' and place_id = ${placeId}`,

@@ -5,6 +5,7 @@ import { connection } from 'next/server'
 import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
 import { fill } from '@/i18n/format'
 import { getCurrentSession } from '@/server/session'
+import { canSeeDemo } from '@/server/auth'
 import { getConditions } from '@/server/repos/conditions'
 import { loadPlaceSnapshot } from '@/server/repos/place-snapshot'
 import { matchConditions } from '@/lib/match/match'
@@ -49,7 +50,7 @@ async function Result({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary 
   if (!session) return <NeedSession locale={locale} dict={dict} />
   const conditions = await getConditions(session.id)
   if (conditions.length === 0) redirect(`/${locale}/conditions`)
-  const data = await loadPlaceSnapshot(session.placeId, locale)
+  const data = await loadPlaceSnapshot(session.placeId, locale, await canSeeDemo())
   const { verdicts, coverage, today } = matchConditions({ conditions, interests: session.interests, data, now: new Date() })
 
   return (

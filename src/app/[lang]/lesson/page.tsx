@@ -6,6 +6,7 @@ import { GRADE_BANDS, type GradeBand } from '@/lib/catalog/interests'
 import { buildLesson } from '@/lib/lesson'
 import { HOME_PLACE } from '@/lib/calc/places'
 import { listTeenOrgs } from '@/server/repos/teen-orgs'
+import { canSeeDemo } from '@/server/auth'
 import { LinkButton } from '@/components/ui/Button'
 import { DataBadge } from '@/components/ui/DataBadge'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -37,7 +38,7 @@ async function LessonPlan({ query, locale, dict }: { query: Promise<Record<strin
   await connection()
   const g = (await query).grade
   const grade: GradeBand = GRADE_BANDS.find((b) => b === g) ?? '9'
-  const lesson = buildLesson(grade, await listTeenOrgs(HOME_PLACE), dict.lesson)
+  const lesson = buildLesson(grade, await listTeenOrgs(HOME_PLACE, await canSeeDemo()), dict.lesson)
   const t = dict.lesson
   return (
     <div className="space-y-6">

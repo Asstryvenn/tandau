@@ -5,6 +5,7 @@ import { Suspense } from 'react'
 import { z } from 'zod'
 import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
 import { getOpenOpportunity } from '@/server/repos/opportunities'
+import { canSeeDemo } from '@/server/auth'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Logo } from '@/components/ui/Logo'
 import { PrintButton } from '@/components/shell/PrintButton'
@@ -39,7 +40,7 @@ async function Poster({
 }) {
   const o = (await query).o
   const id = typeof o === 'string' && z.uuid().safeParse(o).success ? o : null
-  const opp = id ? await getOpenOpportunity(id, locale) : null
+  const opp = id ? await getOpenOpportunity(id, locale, await canSeeDemo()) : null
   const h = await headers()
   const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost'
   const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https')

@@ -19,7 +19,12 @@ test('a student books, the team sends a sign-in link, the employer confirms, the
   const team = await (await browser.newContext()).newPage()
   const { orgId, opportunityId } = await teamWithQuickDemo(team.request)
 
+  // A student without the team/jury sign-in does not see test invitations (decision 103).
   await page.request.post('/api/sessions', { data: { lang: 'ru', gradeBand: '11', interests: ['creative'], baselineContacts: 0 } })
+  await page.goto(`/ru/o/${opportunityId}`)
+  await expect(page.getByText('Записаться', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Все приглашения' })).toBeVisible()
+  expect((await juryLogin(page.request)).status()).toBe(200)
   await page.goto(`/ru/o/${opportunityId}`)
   await page.getByLabel(/Как к тебе обращаться/).fill('Дана')
   await page.getByRole('button', { name: 'Записаться' }).click()
@@ -70,6 +75,9 @@ test('an employer publishes an invitation in three steps (kk, 360px) and student
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 
   const student = await (await browser.newContext()).newPage()
+  await student.goto('/ru/opportunities')
+  await expect(student.getByTestId('opp-link').filter({ hasText: 'Демо: день в типографии' })).toHaveCount(0)
+  expect((await juryLogin(student.request)).status()).toBe(200)
   await student.goto('/ru/opportunities')
   await expect(student.getByTestId('opp-link').filter({ hasText: 'Демо: день в типографии' })).toBeVisible()
 })

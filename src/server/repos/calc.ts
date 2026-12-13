@@ -15,14 +15,14 @@ export type CareerStep = { year: 1 | 3 | 5; role: string; salaryMin: number | nu
 export type CareerPath = { id: string; title: string; industry: Industry | null; tags: string[]; isDemo: boolean; steps: CareerStep[] }
 
 /** Costs, the industry median and (when the team has it) a starting salary told by an employer. Real rows before test rows. */
-export async function loadCalcData(placeId: string, industry: Industry, locale: 'kk' | 'ru'): Promise<PlaceCalcData> {
+export async function loadCalcData(placeId: string, industry: Industry, locale: 'kk' | 'ru', demo = false): Promise<PlaceCalcData> {
   const kk = locale === 'kk'
   const sql = db()
   const [costs, wages, starts] = await Promise.all([
     sql<CostRow[]>`
       select item, amount_min, amount_max, source, source_url, as_of, is_demo,
              case when ${kk} then coalesce(basis_kk, basis_ru) else basis_ru end as basis
-      from cost_items where place_id = ${placeId} order by is_demo, as_of desc`,
+      from cost_items where place_id = ${placeId} and (${demo} or not is_demo) order by is_demo, as_of desc`,
     sql<WageRow[]>`
       select industry, measure, amount, period, source, source_url, as_of, geo_level
       from wage_stats where place_id = ${placeId} and industry = ${industry} and measure = 'median' and not is_demo`,
@@ -58,7 +58,7 @@ export async function listWages(placeId: string): Promise<WageStat[]> {
 }
 
 /** Paths entered by the team after talking to employers. Test rows are included and marked. */
-export async function listCareerPaths(placeId: string, locale: 'kk' | 'ru', opts: { demoOnly?: boolean } = {}): Promise<CareerPath[]> {
+export async function listCareerPaths(placeId: string, locale: 'kk' | 'ru', opts: { demoOnly?: boolean; includeDemo?: boolean } = {}): Promise<CareerPath[]> {
   const kk = locale === 'kk'
   const rows = await db()<(Omit<CareerPath, 'steps'> & { steps: (Omit<CareerStep, 'source'> & { source: string; source_url: string | null; as_of: string })[] | null })[]>`
     select p.id, case when ${kk} then coalesce(p.title_kk, p.title_ru) else p.title_ru end as title, p.industry, p.tags, p.is_demo as "isDemo",
@@ -68,7 +68,8 @@ export async function listCareerPaths(placeId: string, locale: 'kk' | 'ru', opts
                     'as_of', to_char(s.as_of, 'YYYY-MM-DD'), 'isDemo', s.is_demo) order by s.year)
             from career_steps s where s.path_id = p.id) as steps
     from career_paths p
-    where p.place_id = ${placeId} and (${!opts.demoOnly} or p.is_demo)
+    where p.place_id = ${placeId}
+      and case when ${!!opts.demoOnly} then p.is_demo else (${!!opts.includeDemo} or not p.is_demo) end
     order by p.is_demo, p.created_at`
   return rows.map((p) => ({
     ...p,

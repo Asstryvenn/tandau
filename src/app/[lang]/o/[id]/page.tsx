@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
 import { fill } from '@/i18n/format'
 import { getOpenOpportunity } from '@/server/repos/opportunities'
+import { canSeeDemo } from '@/server/auth'
 import { getCurrentSession } from '@/server/session'
 import { LinkButton } from '@/components/ui/Button'
 import { DataBadge } from '@/components/ui/DataBadge'
@@ -26,7 +27,7 @@ export default async function OpportunityPage({ params }: PageProps<'/[lang]/o/[
 async function Opportunity({ id, locale, dict }: { id: Promise<string>; locale: 'kk' | 'ru'; dict: Dictionary }) {
   await connection()
   const oppId = await id
-  const opp = z.uuid().safeParse(oppId).success ? await getOpenOpportunity(oppId, locale) : null
+  const opp = z.uuid().safeParse(oppId).success ? await getOpenOpportunity(oppId, locale, await canSeeDemo()) : null
   if (!opp || opp.seatsLeft <= 0)
     return (
       <div className="space-y-4">
