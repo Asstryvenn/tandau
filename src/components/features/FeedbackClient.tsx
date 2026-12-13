@@ -108,7 +108,8 @@ export function DeleteMyData({ locale, t }: { locale: 'kk' | 'ru'; t: Pick<Dicti
       if (!res.ok && res.status !== 401) throw new Error(String(res.status))
       await clearDevice()
       setState({ done: true })
-      router.refresh()
+      // Not router.refresh(): the page would re-render without a session and drop this confirmation with it.
+      router.replace(`/${locale}/me?deleted=1`)
     } catch {
       setState({ error: navigator.onLine ? t.errors.internal : t.errors.offline })
     }

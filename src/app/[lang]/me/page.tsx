@@ -9,10 +9,11 @@ import { DataBadge } from '@/components/ui/DataBadge'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { NeedSession } from '@/components/features/NeedSession'
 import { DeleteMyData } from '@/components/features/FeedbackClient'
+import { Notice } from '@/components/ui/Notice'
 
 export const metadata = { robots: { index: false } }
 
-export default async function MePage() {
+export default async function MePage({ searchParams }: PageProps<'/[lang]/me'>) {
   const locale = await getLocale()
   const dict = await getDictionary()
   return (
@@ -22,14 +23,21 @@ export default async function MePage() {
         <p className="text-lg text-muted">{dict.me.lead}</p>
       </header>
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-        <Me locale={locale} dict={dict} />
+        <Me locale={locale} dict={dict} deleted={searchParams.then((q) => q.deleted === '1')} />
       </Suspense>
     </div>
   )
 }
 
-async function Me({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary }) {
+async function Me({ locale, dict, deleted }: { locale: 'kk' | 'ru'; dict: Dictionary; deleted: Promise<boolean> }) {
   const session = await getCurrentSession()
+  // Right after "delete my data" the page has no session: say it worked instead of asking for answers.
+  if (!session && (await deleted))
+    return (
+      <Notice tone="success">
+        {dict.me.deleted} <a className="underline" href={`/${locale}`}>Таңдау</a>
+      </Notice>
+    )
   if (!session) return <NeedSession locale={locale} dict={dict} />
   const bookings = await listStudentBookings(session.id, locale)
   return (

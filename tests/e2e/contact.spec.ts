@@ -53,7 +53,12 @@ test('a held meeting becomes a contact: employer marks it, both sides leave feed
   // The student removes everything.
   await page.goto('/ru/me')
   page.once('dialog', (d) => d.accept())
+  const deleted = page.waitForResponse((r) => r.url().endsWith('/api/sessions/me') && r.request().method() === 'DELETE')
   await page.getByRole('button', { name: 'Удалить все мои данные' }).click()
+  expect((await deleted).status()).toBe(204)
+  // The tries leave the screen, and the confirmation must still be there after that refresh
+  // (it used to vanish with the refresh, so this check passed or failed depending on timing).
+  await expect(page.getByTestId('my-tries')).toHaveCount(0)
   await expect(page.getByText('Данные удалены.', { exact: false })).toBeVisible()
   await page.goto(bookingUrl)
   await expect(page.getByTestId('booking-status')).toHaveCount(0)
