@@ -54,6 +54,8 @@ export type BookingView = {
   complaintChannel: string | null
   /** Host contact (mentor or organization), only after the booking is confirmed. */
   contact: string | null
+  /** The student already left feedback after the meeting. */
+  feedbackSent: boolean
 }
 
 function bookingQuery(locale: 'kk' | 'ru') {
@@ -70,7 +72,8 @@ function bookingQuery(locale: 'kk' | 'ru') {
            coalesce(g.verified_status, m.moderation) = 'verified' as "hostVerified",
            g.complaint_channel as "complaintChannel",
            case when b.status = 'confirmed' then coalesce(m.contact_after_confirm, g.contact_value) end as contact,
-           coalesce(b.parent_token_expires_at < now(), true) as "parentExpired"
+           coalesce(b.parent_token_expires_at < now(), true) as "parentExpired",
+           exists (select 1 from feedback f where f.booking_id = b.id and f.author = 'student') as "feedbackSent"
     from bookings b
     join opportunities o on o.id = b.opportunity_id
     left join orgs g on g.id = o.org_id

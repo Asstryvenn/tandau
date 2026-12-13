@@ -71,6 +71,8 @@ export type OrgBookingRow = {
   groupFormat: string
   /** The meeting time has come: "came" / "didn't come" can be marked. */
   started: boolean
+  /** Host's answer after the meeting: would invite again (null: not answered yet). */
+  orgInvitedAgain: boolean | null
 }
 
 /** Bookings for this organization only. The host sees a nickname and grade, never anything else about the student. */
@@ -82,7 +84,8 @@ export async function listOrgBookings(orgId: string, locale: 'kk' | 'ru'): Promi
            b.is_demo as "isDemo", o.id as "opportunityId",
            case when ${kk} then coalesce(o.title_kk, o.title_ru) else o.title_ru end as title,
            o.starts_at as "startsAt", o.duration_minutes as "durationMinutes", o.group_format as "groupFormat",
-           coalesce(coalesce(b.proposed_at, o.starts_at) <= now(), true) as started
+           coalesce(coalesce(b.proposed_at, o.starts_at) <= now(), true) as started,
+           (select f.would_invite_again from feedback f where f.booking_id = b.id and f.author = 'org') as "orgInvitedAgain"
     from bookings b
     join opportunities o on o.id = b.opportunity_id
     join student_sessions s on s.id = b.session_id

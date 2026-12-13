@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { NeedSession } from '@/components/features/NeedSession'
 import { OpportunityFacts } from '@/components/features/OpportunityFacts'
 import { BookingActions, ParentLink } from '@/components/features/BookingClient'
+import { StudentFeedbackForm } from '@/components/features/FeedbackClient'
 
 export const metadata = { robots: { index: false } }
 
@@ -78,9 +79,22 @@ async function Booking({ id, locale, dict }: { id: Promise<string>; locale: 'kk'
         </section>
       ) : null}
 
-      <LinkButton href={`/${locale}/opportunities`} variant="secondary">
-        {dict.booking.back}
-      </LinkButton>
+      {b.status === 'completed' ? (
+        b.feedbackSent ? (
+          <Notice tone="success">{dict.feedback.sent}</Notice>
+        ) : (
+          <StudentFeedbackForm bookingId={b.id} t={{ feedback: dict.feedback, errors: dict.errors }} />
+        )
+      ) : null}
+
+      <div className="flex flex-wrap gap-2">
+        <LinkButton href={`/${locale}/opportunities`} variant="secondary">
+          {dict.booking.back}
+        </LinkButton>
+        <LinkButton href={`/${locale}/me`} variant="ghost">
+          {dict.me.title}
+        </LinkButton>
+      </div>
     </div>
   )
 }

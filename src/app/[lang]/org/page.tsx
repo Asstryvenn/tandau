@@ -12,6 +12,7 @@ import { DataBadge } from '@/components/ui/DataBadge'
 import { Notice } from '@/components/ui/Notice'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { OrgBookingActions, OrgLogout, SlotStatusButton } from '@/components/org/OrgClient'
+import { OrgReinvite } from '@/components/features/FeedbackClient'
 
 export const metadata = { robots: { index: false } }
 
@@ -137,6 +138,7 @@ function BookingCard({ b, locale, dict }: { b: OrgBookingRow; locale: 'kk' | 'ru
           }}
           t={{ org: dict.org, errors: dict.errors }}
         />
+        {b.status === 'completed' ? <OrgReinvite bookingId={b.id} answer={b.orgInvitedAgain} t={{ orgFeedback: dict.orgFeedback, errors: dict.errors }} /> : null}
       </Card>
     </li>
   )

@@ -26,3 +26,29 @@ export const complaintSchema = z.object({
   text: z.string().trim().max(1000).optional(),
 })
 export type ComplaintInput = z.infer<typeof complaintSchema>
+
+const shortText = z
+  .string()
+  .trim()
+  .max(500)
+  .transform((v) => (v === '' ? undefined : v))
+  .optional()
+
+/** After the meeting: the student says what they learned; the host says if they'd invite again. */
+export const feedbackSchema = z.discriminatedUnion('author', [
+  z.object({
+    author: z.literal('student'),
+    bookingId: z.uuid(),
+    rating: z.number().int().min(1).max(5),
+    learned: shortText,
+    liked: shortText,
+    barrier: shortText,
+  }),
+  z.object({
+    author: z.literal('org'),
+    bookingId: z.uuid(),
+    wouldInviteAgain: z.boolean(),
+    learned: shortText,
+  }),
+])
+export type FeedbackInput = z.infer<typeof feedbackSchema>

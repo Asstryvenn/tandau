@@ -118,6 +118,9 @@ async function Result({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary 
 
       <section className="space-y-4 border-l-4 border-go pl-4">
         <p className="font-semibold">{dict.result.leaving}</p>
+        <LinkButton href={`/${locale}/path`} variant="secondary">
+          {dict.path.title}
+        </LinkButton>
       </section>
       <div className="flex flex-wrap gap-3">
         <LinkButton href={`/${locale}/opportunities`} size="lg">
