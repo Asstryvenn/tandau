@@ -74,6 +74,12 @@ async function Dashboard({ role, locale, dict }: { role: StaffRole; locale: stri
         <Notice>Вам видны только тестовые организации и приглашения. Всё, что вы создадите, тоже будет тестовым и удалится кнопкой «Сбросить».</Notice>
       ) : null}
 
+      {role === 'admin' ? (
+        <Link className="font-semibold underline underline-offset-2" href={`/${locale}/admin/demand`}>
+          {dict.demand.reportTitle}
+        </Link>
+      ) : null}
+
       <section className="space-y-3" aria-labelledby="demo-title">
         <h2 id="demo-title" className="text-title">Демо за минуту</h2>
         <p className="text-sm text-muted">«Быстрое демо» создаёт проверенную тестовую организацию и одно приглашение. «Сбросить» удаляет все записи с пометкой «тестовые».</p>

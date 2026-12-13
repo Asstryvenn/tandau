@@ -7,6 +7,7 @@ import { formatSlotTime } from '@/lib/format'
 import { listOpenOpportunities } from '@/server/repos/opportunities'
 import { listStudentBookings } from '@/server/repos/bookings'
 import { getCurrentSession } from '@/server/session'
+import { DemandForm } from '@/components/features/DemandForm'
 import { DataBadge } from '@/components/ui/DataBadge'
 import { Skeleton } from '@/components/ui/Skeleton'
 
@@ -59,21 +60,26 @@ async function MyBookings({ locale, dict }: { locale: 'kk' | 'ru'; dict: Diction
 async function OpenList({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary }) {
   await connection()
   const opps = await listOpenOpportunities('temirtau', locale)
-  if (!opps.length) return <p className="font-medium">{dict.opps.empty}</p>
+  const hasRealSeats = opps.some((opportunity) => !opportunity.isDemo && opportunity.seatsLeft > 0)
   return (
-    <ul className="divide-y divide-line border-y border-line">
-      {opps.map((o) => (
-        <li key={o.id}>
-          <Link href={`/${locale}/o/${o.id}`} className="pressable block space-y-1 py-4" data-testid="opp-link">
-            <span className="text-eyebrow text-accent">{dict.kinds[o.kind as keyof Dictionary['kinds']]}</span>
-            <span className="block font-display text-lg font-semibold leading-snug">{o.title}</span>
-            <span className="block text-sm text-muted">
-              {o.hostName} · {o.startsAt ? formatSlotTime(o.startsAt, locale) : dict.opps.noDate} · {fill(dict.opps.seatsLeft, { n: o.seatsLeft })}
-            </span>
-            {o.isDemo ? <DataBadge dict={dict} isDemo /> : null}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-6">
+      {opps.length ? (
+        <ul className="divide-y divide-line border-y border-line">
+          {opps.map((o) => (
+            <li key={o.id}>
+              <Link href={`/${locale}/o/${o.id}`} className="pressable block space-y-1 py-4" data-testid="opp-link">
+                <span className="text-eyebrow text-accent">{dict.kinds[o.kind as keyof Dictionary['kinds']]}</span>
+                <span className="block font-display text-lg font-semibold leading-snug">{o.title}</span>
+                <span className="block text-sm text-muted">
+                  {o.hostName} · {o.startsAt ? formatSlotTime(o.startsAt, locale) : dict.opps.noDate} · {fill(dict.opps.seatsLeft, { n: o.seatsLeft })}
+                </span>
+                {o.isDemo ? <DataBadge dict={dict} isDemo /> : null}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="font-medium">{dict.opps.empty}</p>}
+      {!hasRealSeats ? <DemandForm t={{ demand: dict.demand, kinds: dict.kinds, interests: dict.interests, errors: dict.errors }} /> : null}
+    </div>
   )
 }
