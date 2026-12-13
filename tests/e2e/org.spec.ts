@@ -1,6 +1,7 @@
 import { juryLogin } from './helpers'
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import kk from '../../src/i18n/messages/kk.json' with { type: 'json' }
+import ru from '../../src/i18n/messages/ru.json' with { type: 'json' }
 
 async function teamWithQuickDemo(request: APIRequestContext) {
   expect((await juryLogin(request)).status()).toBe(200)
@@ -19,6 +20,8 @@ test('a student books, the team sends a sign-in link, the employer confirms, the
   const team = await (await browser.newContext()).newPage()
   const { orgId, opportunityId } = await teamWithQuickDemo(team.request)
 
+  // The jury walks the student path on a phone where it is signed in: a test session, which books test invitations.
+  expect((await juryLogin(page.request)).status()).toBe(200)
   await page.request.post('/api/sessions', { data: { lang: 'ru', gradeBand: '11', interests: ['creative'], baselineContacts: 0 } })
   await page.goto(`/ru/o/${opportunityId}`)
   await page.getByLabel(/Как к тебе обращаться/).fill('Дана')
@@ -43,7 +46,7 @@ test('a student books, the team sends a sign-in link, the employer confirms, the
   await expect(page.getByText(/Контакт для связи: тестовый контакт/)).toBeVisible()
 })
 
-test('an employer publishes an invitation in three steps (kk, 360px) and students see it', async ({ page, browser }) => {
+test('an employer publishes an invitation in three steps (kk, 360px); the jury sees the test one, a real student does not', async ({ page, browser }) => {
   const team = await (await browser.newContext()).newPage()
   const { orgId } = await teamWithQuickDemo(team.request)
   const token = (await loginPath(team.request, orgId, 'kk')).split('/login/')[1]
@@ -69,9 +72,17 @@ test('an employer publishes an invitation in three steps (kk, 360px) and student
   await expect(page.getByTestId('org-slot').filter({ hasText: 'Демо: день в типографии' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 
+  const jury = await (await browser.newContext()).newPage()
+  expect((await juryLogin(jury.request)).status()).toBe(200)
+  await jury.goto('/ru/opportunities')
+  await expect(jury.getByTestId('opp-link').filter({ hasText: 'Демо: день в типографии' })).toBeVisible()
+
+  // Anything made under the public demo password stays out of a real student's list.
   const student = await (await browser.newContext()).newPage()
   await student.goto('/ru/opportunities')
-  await expect(student.getByTestId('opp-link').filter({ hasText: 'Демо: день в типографии' })).toBeVisible()
+  // Wait until the streamed list arrived (empty or not), then check the test invitation is not in it.
+  await expect(student.getByText(ru.opps.empty).or(student.getByTestId('opp-link').first())).toBeVisible()
+  await expect(student.getByTestId('opp-link').filter({ hasText: 'Демо: день в типографии' })).toHaveCount(0)
 })
 
 test('a sign-in link that is wrong explains what to do; the cabinet without a link says how to get in', async ({ page }) => {

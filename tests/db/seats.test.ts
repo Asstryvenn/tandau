@@ -10,6 +10,9 @@ import { loadPlaceMetrics } from '@/server/repos/metrics'
 import { resetDb } from '../helpers/db'
 import { makeOpportunity, makeOrg } from '../helpers/factories'
 
+/** A real student is looking (no test rows). */
+const REAL = { showDemo: false }
+
 async function bookingWith(opp: string, status: string) {
   const [s] = await db()<{ id: string }[]>`
     insert into student_sessions (token_hash, recovery_hash, place_id, lang, grade_band, interests, baseline_contacts)
@@ -26,11 +29,11 @@ describe('seats are counted the same everywhere', () => {
     const opp = await makeOpportunity({ orgId: org, capacity: 4, startsAt: new Date(Date.now() + 86_400_000) })
     for (const status of BOOKING_STATUSES) await bookingWith(opp, status)
 
-    expect((await getOpenOpportunity(opp, 'ru'))!.seatsLeft).toBe(1)
-    expect((await listOpenOpportunities('temirtau', 'ru'))[0]!.seatsLeft).toBe(1)
+    expect((await getOpenOpportunity(opp, 'ru', REAL))!.seatsLeft).toBe(1)
+    expect((await listOpenOpportunities('temirtau', 'ru', REAL))[0]!.seatsLeft).toBe(1)
     expect((await listOrgOpportunities(org, 'ru'))[0]!.taken).toBe(3)
-    expect((await listTeenOrgs('temirtau'))[0]!.openSlots).toBe(1)
-    expect((await loadPlaceSnapshot('temirtau', 'ru')).opportunities[0]!.taken).toBe(3)
+    expect((await listTeenOrgs('temirtau', REAL))[0]!.openSlots).toBe(1)
+    expect((await loadPlaceSnapshot('temirtau', 'ru', REAL)).opportunities[0]!.taken).toBe(3)
 
     const book = async () => {
       const [s] = await db()<{ id: string }[]>`
@@ -42,7 +45,7 @@ describe('seats are counted the same everywhere', () => {
     }
     expect(await book()).toBe('ok')
     expect(await book()).toBe('capacity_full')
-    expect((await getOpenOpportunity(opp, 'ru'))!.seatsLeft).toBe(0)
+    expect((await getOpenOpportunity(opp, 'ru', REAL))!.seatsLeft).toBe(0)
   })
 
   it('"open" means the same in the counter, the list and the report: published, ahead, verified host', async () => {
@@ -56,8 +59,8 @@ describe('seats are counted the same everywhere', () => {
     await makeOpportunity({ orgId: pending, startsAt: ahead })
 
     expect(await countOpenOpportunities('temirtau')).toBe(2)
-    expect((await listOpenOpportunities('temirtau', 'ru')).map((o) => o.id)).toContain(open)
-    expect(await listOpenOpportunities('temirtau', 'ru')).toHaveLength(2)
+    expect((await listOpenOpportunities('temirtau', 'ru', REAL)).map((o) => o.id)).toContain(open)
+    expect(await listOpenOpportunities('temirtau', 'ru', REAL)).toHaveLength(2)
     expect((await loadPlaceMetrics('temirtau')).real.openOpportunities).toBe(2)
   })
 })

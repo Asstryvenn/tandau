@@ -20,6 +20,18 @@ describe('security headers', () => {
     expect(directive(contentSecurityPolicy({ dev: true }), 'script-src')).toContain("'unsafe-eval'")
   })
 
+  it('Vercel previews allow the Vercel Toolbar (comments); production does not', () => {
+    const preview = contentSecurityPolicy({ preview: true })
+    expect(directive(preview, 'script-src')).toContain('https://vercel.live')
+    expect(directive(preview, 'frame-src')).toBe('frame-src https://vercel.live')
+    expect(directive(preview, 'connect-src')).toContain('wss://ws-us3.pusher.com')
+    expect(directive(preview, 'frame-ancestors')).toBe("frame-ancestors 'none'")
+    const prod = contentSecurityPolicy()
+    expect(prod).not.toContain('vercel.live')
+    expect(prod).not.toContain('pusher.com')
+    expect(directive(prod, 'frame-src')).toBe("frame-src 'none'")
+  })
+
   it('geolocation, camera and microphone are off; HSTS and nosniff are set', () => {
     const h = Object.fromEntries(securityHeaders().map((x) => [x.key, x.value]))
     for (const feature of ['geolocation=()', 'camera=()', 'microphone=()']) expect(h['Permissions-Policy']).toContain(feature)

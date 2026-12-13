@@ -57,7 +57,7 @@ const dateFmt = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Etc/GMT-5', dateSt
 
 async function Dashboard({ role, locale, dict }: { role: StaffRole; locale: string; dict: Dictionary }) {
   const actor = { role }
-  const [orgs, opps, paths] = await Promise.all([listOrgs(actor), listOpportunities(actor), listCareerPaths(HOME_PLACE, 'ru', { demoOnly: role === 'demo' })])
+  const [orgs, opps, paths] = await Promise.all([listOrgs(actor), listOpportunities(actor), listCareerPaths(HOME_PLACE, 'ru', { showDemo: true, demoOnly: role === 'demo' })])
   const labels = { interests: dict.interests, kinds: dict.kinds }
   return (
     <div className="space-y-10">

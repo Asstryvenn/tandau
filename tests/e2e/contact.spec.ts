@@ -13,6 +13,8 @@ test('a held meeting becomes a contact: employer marks it, both sides leave feed
   const { id: oppId } = await created.json()
   expect((await team.request.patch(`/api/admin/opportunities/${oppId}`, { data: { status: 'published' } })).status()).toBe(200)
 
+  // The jury walks the student path on a phone where it is signed in: a test session, which books test invitations.
+  expect((await juryLogin(page.request)).status()).toBe(200)
   await page.request.post('/api/sessions', { data: { lang: 'ru', gradeBand: '9', interests: ['creative'], baselineContacts: 0 } })
   await page.goto(`/ru/o/${oppId}`)
   await page.getByLabel(/Как к тебе обращаться/).fill('Арман')
