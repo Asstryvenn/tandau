@@ -7,6 +7,7 @@ import { apiErrorText } from '@/lib/client/api-error'
 import { Button } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
 import { TextField } from '@/components/ui/TextField'
+import { parseCoords } from '@/lib/geo'
 
 type Errors = Dictionary['errors']
 
@@ -97,6 +98,34 @@ export function DemoControls({ errors, locale }: { errors: Errors; locale: strin
 }
 
 type OrgStatus = 'pending' | 'verified' | 'blocked'
+
+const COORDS_LABEL = 'Точка на карте: широта, долгота (из 2ГИС или OpenStreetMap)'
+const COORDS_ERROR = 'Точка не распознана: нужны два числа «широта, долгота» в пределах Казахстана, например 50.0547, 72.9647.'
+
+/** Sets or clears the organization's point on the public map. */
+export function OrgCoords({ id, lat, lng, errors }: { id: string; lat: number | null; lng: number | null; errors: Errors }) {
+  const { call, pending, error } = useApi(errors)
+  const [bad, setBad] = useState(false)
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const text = clean(new FormData(event.currentTarget).get('coords'))
+    const point = text ? parseCoords(text) : { lat: null, lng: null }
+    setBad(!point)
+    if (point) await call(`/api/admin/orgs/${id}`, 'PATCH', point)
+  }
+  return (
+    <form onSubmit={submit} className="space-y-2">
+      <div className="flex flex-wrap items-end gap-2">
+        <Input label={COORDS_LABEL} name="coords" inputMode="decimal" defaultValue={lat !== null && lng !== null ? `${lat}, ${lng}` : ''} placeholder="50.0547, 72.9647" />
+        <Button type="submit" variant="secondary" loading={pending}>
+          Сохранить точку
+        </Button>
+      </div>
+      {bad ? <Notice tone="error">{COORDS_ERROR}</Notice> : null}
+      {error ? <Notice tone="error">{error}</Notice> : null}
+    </form>
+  )
+}
 
 export function OrgStatusButtons({ id, status, errors }: { id: string; status: OrgStatus; errors: Errors }) {
   const { call, pending, error } = useApi(errors)
@@ -227,16 +256,26 @@ const GROUP = { group: 'Группой (2+ школьника)', public_place: '
 export function OrgForm({ errors, labels }: { errors: Errors; labels: Labels }) {
   const { call, pending, error } = useApi(errors)
   const [done, setDone] = useState<string | null>(null)
+  const [coordsError, setCoordsError] = useState<string | null>(null)
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
     const f = new FormData(form)
+    const coords = clean(f.get('coords'))
+    const point = coords ? parseCoords(coords) : null
+    if (coords && !point) {
+      setDone(null)
+      setCoordsError(COORDS_ERROR)
+      return
+    }
+    setCoordsError(null)
     const body = {
       name: clean(f.get('name')),
       kind: f.get('kind'),
       descriptionRu: clean(f.get('descriptionRu')),
       descriptionKk: clean(f.get('descriptionKk')),
       addressText: clean(f.get('addressText')),
+      ...(point ?? {}),
       tags: f.getAll('tags'),
       safeFormats: f.getAll('safeFormats'),
       hostFirstName: clean(f.get('hostFirstName')),
@@ -260,6 +299,7 @@ export function OrgForm({ errors, labels }: { errors: Errors; labels: Labels }) 
         <Input label="Описание (рус.)" name="descriptionRu" maxLength={1000} />
         <Input label="Описание (каз.)" name="descriptionKk" maxLength={1000} />
         <Input label="Адрес" name="addressText" maxLength={200} />
+        <Input label={COORDS_LABEL} name="coords" inputMode="decimal" placeholder="50.0547, 72.9647" />
         <Input label="Имя принимающего (только имя)" name="hostFirstName" maxLength={40} />
         <Select label="Канал связи" name="contactChannel" options={opt(CHANNEL)} />
         <Input label="Контакт (рабочий, не личный)" name="contactValue" maxLength={120} />
@@ -272,7 +312,7 @@ export function OrgForm({ errors, labels }: { errors: Errors; labels: Labels }) 
       <Button type="submit" loading={pending}>
         Добавить организацию
       </Button>
-      {error ? <Notice tone="error">{error}</Notice> : done ? <Notice tone="success">{done}</Notice> : null}
+      {coordsError ? <Notice tone="error">{coordsError}</Notice> : error ? <Notice tone="error">{error}</Notice> : done ? <Notice tone="success">{done}</Notice> : null}
     </form>
   )
 }

@@ -4,6 +4,9 @@ import Link from 'next/link'
 import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
 import { getStaffRole, type StaffRole } from '@/server/auth'
 import { listOpportunities, listOrgs } from '@/server/repos/admin'
+import { listCareerPaths } from '@/server/repos/calc'
+import { HOME_PLACE } from '@/lib/calc/places'
+import { CareerPathDelete, CareerPathForm } from '@/components/admin/CareerPathAdmin'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Notice } from '@/components/ui/Notice'
 import {
@@ -14,6 +17,7 @@ import {
   OrgForm,
   OrgLoginLink,
   OrgStatusButtons,
+  OrgCoords,
   StaffLogin,
 } from '@/components/admin/AdminClient'
 
@@ -53,7 +57,7 @@ const dateFmt = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Etc/GMT-5', dateSt
 
 async function Dashboard({ role, locale, dict }: { role: StaffRole; locale: string; dict: Dictionary }) {
   const actor = { role }
-  const [orgs, opps] = await Promise.all([listOrgs(actor), listOpportunities(actor)])
+  const [orgs, opps, paths] = await Promise.all([listOrgs(actor), listOpportunities(actor), listCareerPaths(HOME_PLACE, 'ru', { demoOnly: role === 'demo' })])
   const labels = { interests: dict.interests, kinds: dict.kinds }
   return (
     <div className="space-y-10">
@@ -113,6 +117,7 @@ async function Dashboard({ role, locale, dict }: { role: StaffRole; locale: stri
                 ) : null}
               </dl>
               <OrgStatusButtons id={org.id} status={org.verified_status} errors={dict.errors} />
+              <OrgCoords id={org.id} lat={org.lat} lng={org.lng} errors={dict.errors} />
               {org.verified_status === 'verified' ? <OrgLoginLink id={org.id} errors={dict.errors} /> : null}
             </li>
           ))}
@@ -148,6 +153,28 @@ async function Dashboard({ role, locale, dict }: { role: StaffRole; locale: stri
       <section className="space-y-4" aria-labelledby="opp-new">
         <h2 id="opp-new" className="text-title">Добавить приглашение</h2>
         <OppForm errors={dict.errors} labels={labels} orgs={orgs.filter((o) => o.verified_status !== 'blocked').map((o) => ({ id: o.id, name: o.name }))} />
+      </section>
+
+      <section className="space-y-4" aria-labelledby="paths-title">
+        <h2 id="paths-title" className="text-title">Лестница 1–3–5 · {paths.length}</h2>
+        <p className="text-sm text-muted">
+          Только со слов реального работодателя: кто сказал и когда. Зарплату не угадываем: если не назвали, оставьте пустой — на сайте будет «нет данных».
+        </p>
+        {paths.length === 0 ? <p className="text-muted">Пока ни одного.</p> : null}
+        <ul className="divide-y divide-line border-y border-line">
+          {paths.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div>
+                <p className="font-semibold">
+                  {p.title} {p.isDemo ? <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-bold text-warn">ТЕСТ</span> : null}
+                </p>
+                <p className="text-sm text-muted">{p.steps.map((s) => `${s.year}: ${s.role}`).join(' · ')}</p>
+              </div>
+              <CareerPathDelete id={p.id} errors={dict.errors} />
+            </li>
+          ))}
+        </ul>
+        <CareerPathForm errors={dict.errors} interests={dict.interests} industries={dict.calc.industries} />
       </section>
     </div>
   )

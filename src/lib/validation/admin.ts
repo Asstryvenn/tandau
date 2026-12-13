@@ -1,11 +1,15 @@
 import { z } from 'zod'
 import { INTERESTS } from '@/lib/catalog/interests'
+import { KZ_BOUNDS } from '@/lib/geo'
 
 export const OPP_KINDS = ['job_shadow', 'micro_task', 'excursion', 'mentor_call', 'volunteer'] as const
 export const ORG_KINDS = ['business', 'school', 'college', 'university', 'clinic', 'ngo', 'government', 'other'] as const
 export const GROUP_FORMATS = ['group', 'public_place', 'online', 'phone'] as const
 
 const text = (max: number) => z.string().trim().max(max).optional()
+/** A point on the map; null clears it. Only inside Kazakhstan. */
+const lat = z.number().min(KZ_BOUNDS.lat.min).max(KZ_BOUNDS.lat.max).nullable().optional()
+const lng = z.number().min(KZ_BOUNDS.lng.min).max(KZ_BOUNDS.lng.max).nullable().optional()
 
 export const loginSchema = z.object({ password: z.string().min(1).max(200) })
 
@@ -15,6 +19,8 @@ const orgFields = {
   descriptionRu: text(1000),
   descriptionKk: text(1000),
   addressText: text(200),
+  lat,
+  lng,
   tags: z.array(z.enum(INTERESTS)).max(INTERESTS.length).default([]),
   safeFormats: z.array(z.enum(OPP_KINDS)).max(OPP_KINDS.length).default([]),
   acceptsTeens: z.boolean().default(true),
@@ -38,6 +44,8 @@ export const orgPatchSchema = z
     descriptionRu: text(1000),
     descriptionKk: text(1000),
     addressText: text(200),
+    lat,
+    lng,
     tags: z.array(z.enum(INTERESTS)).max(INTERESTS.length).optional(),
     safeFormats: z.array(z.enum(OPP_KINDS)).max(OPP_KINDS.length).optional(),
     acceptsTeens: z.boolean().optional(),

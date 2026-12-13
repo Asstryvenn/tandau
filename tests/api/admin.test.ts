@@ -97,6 +97,18 @@ describe('admin actions', () => {
     expect(row!.verified_at).not.toBeNull()
   })
 
+  it('a point on the map is set, refused outside Kazakhstan, and cleared with null', async () => {
+    const id = await makeOrg({ status: 'verified' })
+    const cookie = await loginAs('correct horse battery staple')
+    const patch = (body: unknown) => patchOrg(req(`${B}/orgs/${id}`, { method: 'PATCH', body, cookie }), params(id))
+    expect((await patch({ lat: 50.0547, lng: 72.9647 })).status).toBe(200)
+    expect((await patch({ lat: 55.75, lng: 37.62 })).status).toBe(400)
+    const point = async () => (await db()<{ lat: number | null; lng: number | null }[]>`select lat, lng from orgs where id = ${id}`)[0]
+    expect(await point()).toEqual({ lat: 50.0547, lng: 72.9647 })
+    expect((await patch({ lat: null, lng: null })).status).toBe(200)
+    expect(await point()).toEqual({ lat: null, lng: null })
+  })
+
   it('an organization without a source is rejected', async () => {
     const cookie = await loginAs('correct horse battery staple')
     expect((await createOrg(req(`${B}/orgs`, { body: { ...orgBody, source: '' }, cookie }))).status).toBe(400)

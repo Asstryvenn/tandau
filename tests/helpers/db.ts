@@ -1,7 +1,7 @@
 import { db } from '@/server/db'
 
 /** Tables with reference data that tests must not wipe (seeded by migrations). */
-const KEEP = new Set(['places', 'conditions', 'condition_tags', 'facts', '_local_migrations'])
+const KEEP = new Set(['places', 'conditions', 'condition_tags', 'facts', 'wage_stats', '_local_migrations'])
 
 /** Empties every other table so each test starts from a clean state. */
 export async function resetDb(): Promise<void> {

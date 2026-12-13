@@ -65,6 +65,11 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
             <Link className="underline underline-offset-2" href={`/${locale}/survey`}>
               {dict.footer.survey}
             </Link>
+            {(['calc', 'ladder', 'opportunities/map', 'lesson'] as const).map((path) => (
+              <Link key={path} className="underline underline-offset-2" href={`/${locale}/${path}`}>
+                {dict.footer[path === 'opportunities/map' ? 'map' : path]}
+              </Link>
+            ))}
           </nav>
           <p>{dict.footer.demoNote}</p>
         </footer>

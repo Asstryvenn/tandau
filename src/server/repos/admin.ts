@@ -12,6 +12,8 @@ export type AdminOrg = {
   kind: string
   tags: string[]
   verified_status: 'pending' | 'verified' | 'blocked'
+  lat: number | null
+  lng: number | null
   verified_by: string | null
   verified_at: Date | null
   verification_note: string | null
@@ -29,7 +31,7 @@ export async function listOrgs(actor: Actor): Promise<AdminOrg[]> {
   const demoOnly = actor.role === 'demo'
   return db()<AdminOrg[]>`
     select g.id, g.name, g.kind, g.tags, g.verified_status, g.verified_by, g.verified_at, g.verification_note,
-           g.host_first_name, g.contact_channel, g.contact_value, g.source, g.is_demo, g.created_at,
+           g.host_first_name, g.contact_channel, g.contact_value, g.source, g.is_demo, g.created_at, g.lat, g.lng,
            (select count(*)::int from opportunities o where o.org_id = g.id) as opportunities
     from orgs g
     where g.place_id = ${ACTIVE_PLACE} and (${!demoOnly} or g.is_demo)
@@ -40,10 +42,10 @@ export async function createOrg(actor: Actor, input: OrgCreate): Promise<{ id: s
   // Whatever the body says, the demo role only ever creates test data.
   const isDemo = actor.role === 'demo' ? true : (input.isDemo ?? false)
   const [row] = await db()<{ id: string }[]>`
-    insert into orgs (place_id, name, kind, description_ru, description_kk, address_text, tags, safe_formats, accepts_teens,
+    insert into orgs (place_id, name, kind, description_ru, description_kk, address_text, lat, lng, tags, safe_formats, accepts_teens,
                       host_first_name, contact_channel, contact_value, complaint_channel, source, source_note, is_demo)
     values (${ACTIVE_PLACE}, ${input.name}, ${input.kind}, ${input.descriptionRu ?? null}, ${input.descriptionKk ?? null},
-            ${input.addressText ?? null}, ${input.tags}, ${input.safeFormats}::opp_kind[], ${input.acceptsTeens},
+            ${input.addressText ?? null}, ${input.lat ?? null}, ${input.lng ?? null}, ${input.tags}, ${input.safeFormats}::opp_kind[], ${input.acceptsTeens},
             ${input.hostFirstName ?? null}, ${input.contactChannel ?? null}, ${input.contactValue ?? null},
             ${input.complaintChannel ?? null}, ${input.source}, ${input.sourceNote ?? null}, ${isDemo})
     returning id`
@@ -63,6 +65,8 @@ const COLUMN: Record<Exclude<keyof OrgPatch, 'verifiedStatus'>, string> = {
   descriptionRu: 'description_ru',
   descriptionKk: 'description_kk',
   addressText: 'address_text',
+  lat: 'lat',
+  lng: 'lng',
   tags: 'tags',
   safeFormats: 'safe_formats',
   acceptsTeens: 'accepts_teens',

@@ -9,7 +9,7 @@ const SHELL = `${VERSION}-shell`
 const PAGES = `${VERSION}-pages`
 const STATIC = `${VERSION}-static`
 const PRECACHE = ['/ru/offline', '/kk/offline', '/icons/icon-192.png', '/manifest.webmanifest']
-const READABLE_OFFLINE = /^\/(kk|ru)(\/(opportunities|o\/[0-9a-f-]{36}|privacy|rules|report|offline))?\/?$/
+const READABLE_OFFLINE = /^\/(kk|ru)(\/(opportunities|opportunities\/map|o\/[0-9a-f-]{36}|privacy|rules|report|offline|calc|ladder|lesson))?\/?$/
 const SLOW_MS = 4000
 
 self.addEventListener('install', (event) => {

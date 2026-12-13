@@ -75,7 +75,7 @@ async function Paths({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary }
         <PathCard
           tone="go"
           title={p.go.title}
-          cta={call ? { href: `/${locale}/o/${call.id}`, label: p.go.step } : { href: `/${locale}/result`, label: p.go.stepNoCalls }}
+          cta={call ? { href: `/${locale}/o/${call.id}`, label: p.go.step } : { href: `/${locale}/calc`, label: p.go.stepNoCalls }}
         >
           <p className="text-sm text-muted">{p.go.lead}</p>
           <ul className="list-disc space-y-1 pl-5">

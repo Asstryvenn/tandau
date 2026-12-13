@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { buildLesson, pickLessonOrgs, type LessonOrg } from '@/lib/lesson'
+import ru from '@/i18n/messages/ru.json'
+import kk from '@/i18n/messages/kk.json'
+
+const org = (over: Partial<LessonOrg>): LessonOrg => ({ id: crypto.randomUUID(), name: 'Орг', status: 'verified', acceptsTeens: true, isDemo: false, openSlots: 0, ...over })
+
+describe('pickLessonOrgs', () => {
+  it('takes only verified organizations that accept teenagers, at most 3, real ones and those with seats first', () => {
+    const picked = pickLessonOrgs([
+      org({ name: 'Ждёт проверки', status: 'pending' }),
+      org({ name: 'Заблокирована', status: 'blocked' }),
+      org({ name: 'Без подростков', acceptsTeens: false }),
+      org({ name: 'Тестовая', isDemo: true, openSlots: 5 }),
+      org({ name: 'Без мест' }),
+      org({ name: 'С местами', openSlots: 2 }),
+      org({ name: 'Ещё одна' }),
+    ])
+    expect(picked.map((o) => o.name)).toEqual(['С местами', 'Без мест', 'Ещё одна'])
+  })
+})
+
+describe('buildLesson', () => {
+  it('fills exactly 45 minutes without gaps and ends with booking a real day at work', () => {
+    const lesson = buildLesson('10', [org({ name: 'Аптека', openSlots: 1 })], ru.lesson)
+    expect(lesson.blocks[0]!.from).toBe(0)
+    expect(lesson.blocks.at(-1)!.to).toBe(45)
+    lesson.blocks.slice(1).forEach((b, i) => expect(b.from).toBe(lesson.blocks[i]!.to))
+    expect(lesson.blocks.at(-1)!.kind).toBe('book')
+    expect(lesson.orgs.map((o) => o.name)).toEqual(['Аптека'])
+  })
+
+  it('the 5-minute task depends on the grade; the plan is the same for the same input', () => {
+    const t9 = buildLesson('9', [], ru.lesson).task
+    const t11 = buildLesson('11', [], ru.lesson).task
+    expect(t9).not.toEqual(t11)
+    expect(buildLesson('9', [], kk.lesson)).toEqual(buildLesson('9', [], kk.lesson))
+  })
+
+  it('without verified organizations it says so instead of inventing any', () => {
+    const lesson = buildLesson('9', [org({ status: 'pending' })], ru.lesson)
+    expect(lesson.orgs).toEqual([])
+    expect(lesson.blocks.find((b) => b.kind === 'orgs')!.steps).toEqual([ru.lesson.blocks.orgs.none])
+  })
+})
