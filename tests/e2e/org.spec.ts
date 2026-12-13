@@ -1,6 +1,5 @@
 import { juryLogin } from './helpers'
 import { expect, test, type APIRequestContext } from '@playwright/test'
-import postgres from 'postgres'
 import kk from '../../src/i18n/messages/kk.json' with { type: 'json' }
 
 async function teamWithQuickDemo(request: APIRequestContext) {
@@ -154,10 +153,9 @@ test('a student requests a weekend and accepts the host proposal at 360px', asyn
 
 test('participants see a scheduled discussion attached to a micro-task at 360px', async ({ page, browser }) => {
   const team = await browser.newContext()
-  const sql = postgres('postgres://postgres:postgres@127.0.0.1:54331/postgres', { max: 1 })
   try {
     const { orgId } = await teamWithQuickDemo(team.request)
-    await sql`update orgs set safe_formats = '{job_shadow,micro_task}' where id = ${orgId} and is_demo`
+    expect((await team.request.patch(`/api/admin/orgs/${orgId}`, { data: { safeFormats: ['job_shadow', 'micro_task'] } })).status()).toBe(200)
     const token = (await loginPath(team.request, orgId, 'kk')).split('/login/')[1]
     expect((await page.request.post('/api/org/login', { data: { token } })).status()).toBe(200)
     await page.setViewportSize({ width: 360, height: 760 })
@@ -181,7 +179,7 @@ test('participants see a scheduled discussion attached to a micro-task at 360px'
     await expect(page.getByText(kk.opp.taskWithReviewHint)).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   } finally {
-    await Promise.all([team.close(), sql.end()])
+    await team.close()
   }
 })
 

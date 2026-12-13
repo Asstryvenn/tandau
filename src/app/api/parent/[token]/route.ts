@@ -11,6 +11,5 @@ export const GET = handle(async (request: NextRequest, { params }: { params: Pro
   const view = await getParentView(token, lang)
   if (view === null) throw new HttpError(404, 'not_found')
   if (view === 'expired') throw new HttpError(410, 'link_expired')
-  const { timePreference: _timePreference, ...booking } = view
-  return NextResponse.json({ booking })
+  return NextResponse.json({ booking: view })
 })

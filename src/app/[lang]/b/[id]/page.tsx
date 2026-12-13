@@ -3,7 +3,6 @@ import { z } from 'zod'
 import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
 import { fill } from '@/i18n/format'
 import { formatSlotTime } from '@/lib/format'
-import { isFutureProposal } from '@/lib/booking/time-preference'
 import { nextStatus } from '@/lib/booking/state'
 import { getStudentBooking } from '@/server/repos/bookings'
 import { getCurrentSession } from '@/server/session'
@@ -53,13 +52,13 @@ async function Booking({ id, locale, dict }: { id: Promise<string>; locale: 'kk'
               {dict.booking.status[b.status]}
             </p>
             {b.status === 'requested' && b.timePreference ? <p>{dict.booking.awaitTime}</p> : null}
-            {b.status === 'time_proposed' && !isFutureProposal(b.proposedAt, Date.now()) ? <p>{dict.errors.slot_past}</p> : null}
+            {b.status === 'time_proposed' && !b.canAcceptProposal ? <p>{dict.errors.slot_past}</p> : null}
             {active && b.proposedAt ? <p>{fill(dict.booking.proposed, { time: formatSlotTime(b.proposedAt, locale) })}</p> : null}
             {b.contact ? <p>{fill(dict.booking.contact, { contact: b.contact })}</p> : null}
             <BookingActions
               bookingId={b.id}
               canCancel={nextStatus(b.status, 'cancel', 'student') !== null}
-              canAccept={nextStatus(b.status, 'accept_time', 'student') !== null && isFutureProposal(b.proposedAt, Date.now())}
+              canAccept={nextStatus(b.status, 'accept_time', 'student') !== null && b.canAcceptProposal}
               t={t}
             />
           </div>

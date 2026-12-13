@@ -1,7 +1,6 @@
 import 'server-only'
 import { db } from '@/server/db'
 import { visibleDemandGroups, type DemandGroup } from '@/lib/opportunity-demand'
-
 import type { DemandInput } from '@/lib/validation/opportunity-demand'
 
 export async function recordOpportunityDemand(input: DemandInput) {

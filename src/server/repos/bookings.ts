@@ -47,6 +47,7 @@ export type BookingView = {
   nickname: string | null
   proposedAt: Date | null
   timePreference: TimePreference | null
+  canAcceptProposal: boolean
   parentAckAt: Date | null
   createdAt: Date
   isDemo: boolean
@@ -68,10 +69,11 @@ export type BookingView = {
   feedbackSent: boolean
 }
 
-function bookingQuery(locale: 'kk' | 'ru') {
+function bookingQuery(locale: 'kk' | 'ru', includePrivate = true) {
   const kk = locale === 'kk'
   return db()`
-    select b.id, b.status::text as status, b.nickname, b.proposed_at as "proposedAt", b.time_preference as "timePreference", b.parent_ack_at as "parentAckAt",
+    select b.id, b.status::text as status, b.nickname, b.proposed_at as "proposedAt", b.parent_ack_at as "parentAckAt",
+           ${includePrivate ? db()`b.time_preference as "timePreference", coalesce(b.proposed_at > now(), false) as "canAcceptProposal",` : db()``}
            b.created_at as "createdAt", b.is_demo as "isDemo",
            o.id as "opportunityId",
            case when ${kk} then coalesce(o.title_kk, o.title_ru) else o.title_ru end as title,
@@ -128,11 +130,13 @@ export async function rotateParentLink(sessionId: string, bookingId: string): Pr
   return parent.token
 }
 
+type ParentBooking = Omit<BookingView, 'timePreference' | 'canAcceptProposal'>
+
 /** What a parent sees by the link: no student data except the optional nickname. */
-export async function getParentView(token: string, locale: 'kk' | 'ru'): Promise<BookingView | 'expired' | null> {
+export async function getParentView(token: string, locale: 'kk' | 'ru'): Promise<ParentBooking | 'expired' | null> {
   if (!token || token.length > 100) return null
-  const [row] = await db()<(BookingView & { parentExpired: boolean })[]>`
-    ${bookingQuery(locale)} where b.parent_token_hash = ${hashSecret(token)}`
+  const [row] = await db()<(ParentBooking & { parentExpired: boolean })[]>`
+    ${bookingQuery(locale, false)} where b.parent_token_hash = ${hashSecret(token)}`
   if (!row) return null
   const { parentExpired, ...view } = row
   return parentExpired ? 'expired' : view

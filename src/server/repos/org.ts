@@ -134,14 +134,14 @@ export type OrgOpportunityRow = {
   status: string
   startsAt: Date | null
   capacity: number
-  completed: boolean
+  repeatable: boolean
   taken: number
   isDemo: boolean
 }
 
 export async function listOrgOpportunities(orgId: string, locale: 'kk' | 'ru'): Promise<OrgOpportunityRow[]> {
   const kk = locale === 'kk'
-  return db()<OrgOpportunityRow[]>`
+  const slots = await db()<(Omit<OrgOpportunityRow, 'repeatable'> & { completed: boolean })[]>`
     select o.id, case when ${kk} then coalesce(o.title_kk, o.title_ru) else o.title_ru end as title,
            o.kind::text as kind, o.status, o.starts_at as "startsAt", o.capacity, o.is_demo as "isDemo",
            exists (select 1 from bookings b where b.opportunity_id = o.id and b.status = 'completed') as completed,
@@ -150,6 +150,8 @@ export async function listOrgOpportunities(orgId: string, locale: 'kk' | 'ru'): 
     from opportunities o
     where o.org_id = ${orgId}
     order by o.starts_at desc nulls last`
+  const now = Date.now()
+  return slots.map(({ completed, ...slot }) => ({ ...slot, repeatable: canRepeatOpportunity({ ...slot, completed }, now) }))
 }
 
 export async function getOrgOpportunityTemplate(orgId: string, id: string): Promise<OpportunityTemplate | null> {

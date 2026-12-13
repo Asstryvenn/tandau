@@ -6,7 +6,7 @@ test.use({ viewport: { width: 360, height: 760 } })
 
 test('teacher QR leads back to the same invitation after anonymous onboarding at 360px', async ({ page }) => {
   // This fixture exercises the real-data filter in the isolated Playwright database.
-  const sql = postgres('postgres://postgres:postgres@127.0.0.1:54331/postgres', { max: 1 })
+  const sql = postgres('postgres://postgres:postgres@127.0.0.1:54331/postgres', { max: 1, prepare: false })
   let orgId: string | undefined
   try {
     const [org] = await sql`insert into orgs (place_id, name, kind, source, accepts_teens, verified_status)
