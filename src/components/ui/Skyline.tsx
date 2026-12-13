@@ -4,7 +4,7 @@
  */
 export function Skyline({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 320 64" className={className} aria-hidden preserveAspectRatio="xMaxYMax meet">
+    <svg viewBox="0 0 320 64" className={className} aria-hidden data-decor preserveAspectRatio="xMaxYMax meet">
       <path d="M206 62a20 20 0 0 1 40 0z" fill="var(--accent)" />
       <path d="M226 30v-6M206 38l-4-4M246 38l4-4" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
       <g fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round">

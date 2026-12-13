@@ -15,13 +15,21 @@ export function uuid(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
 }
 
-/** JSON request to our API; returns data or a ready-to-show error text (offline aware). */
-export async function send(url: string, method: string, body: unknown, errors: Errors) {
+/**
+ * JSON request to our API; returns data or a ready-to-show error text (offline aware).
+ * `network: true` means the request never reached the server, so it is safe to try again later.
+ */
+export async function send(
+  url: string,
+  method: string,
+  body: unknown,
+  errors: Errors,
+): Promise<{ data: any; error: string | null; network?: true }> { // eslint-disable-line @typescript-eslint/no-explicit-any -- each caller reads its own response shape
   try {
     const res = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     const data = await res.json().catch(() => null)
     return res.ok ? { data, error: null } : { data: null, error: apiErrorText(data, errors) }
   } catch {
-    return { data: null, error: navigator.onLine ? errors.internal : errors.offline }
+    return { data: null, error: navigator.onLine ? errors.internal : errors.offline, network: true }
   }
 }

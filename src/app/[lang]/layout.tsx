@@ -6,6 +6,7 @@ import { locales } from '@/i18n/config'
 import { getDictionary, getLocale } from '@/i18n/dictionaries'
 import { LangLink, LangSwitch } from '@/components/ui/LangSwitch'
 import { Logo } from '@/components/ui/Logo'
+import { AppShell } from '@/components/shell/AppShell'
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }))
@@ -13,7 +14,12 @@ export function generateStaticParams() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const dict = await getDictionary()
-  return { title: dict.meta.title, description: dict.meta.description }
+  return {
+    title: dict.meta.title,
+    description: dict.meta.description,
+    icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
+    appleWebApp: { capable: true, title: dict.brand.name, statusBarStyle: 'default' },
+  }
 }
 
 export const viewport: Viewport = {
@@ -40,6 +46,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
             <LangSwitch current={locale} label={dict.common.switchTo} />
           </Suspense>
         </header>
+        <AppShell locale={locale} t={{ offline: dict.offline, errors: dict.errors }} />
         <main className="mx-auto max-w-3xl px-4 pb-24 pt-6">{children}</main>
         <footer className="mx-auto max-w-3xl space-y-2 px-4 pb-10 text-sm text-muted">
           <nav className="flex flex-wrap gap-x-5 gap-y-2">

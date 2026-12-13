@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 import type { Dictionary } from '@/i18n/dictionaries'
 import { send } from '@/lib/client/send'
+import { clearDevice } from '@/lib/offline/queue'
 import { Button } from '@/components/ui/Button'
 import { ChoiceGroup } from '@/components/ui/ChoiceGroup'
 import { Notice } from '@/components/ui/Notice'
@@ -105,6 +106,7 @@ export function DeleteMyData({ locale, t }: { locale: 'kk' | 'ru'; t: Pick<Dicti
     try {
       const res = await fetch('/api/sessions/me', { method: 'DELETE' })
       if (!res.ok && res.status !== 401) throw new Error(String(res.status))
+      await clearDevice()
       setState({ done: true })
       router.refresh()
     } catch {

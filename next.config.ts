@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Lost network: navigations wait and retry instead of failing; useOffline() tells the UI.
+  experimental: { useOffline: true },
   turbopack: {
     rules: {
       '*.css': {

@@ -60,7 +60,7 @@ async function Opportunity({ id, locale, dict }: { id: Promise<string>; locale: 
       <section aria-labelledby="book" className="space-y-4">
         <h2 id="book" className="sr-only">{dict.opp.book}</h2>
         {session ? (
-          <BookForm opportunityId={opp.id} locale={locale} t={{ opp: dict.opp, errors: dict.errors }} />
+          <BookForm opportunityId={opp.id} title={opp.title} locale={locale} t={{ opp: dict.opp, errors: dict.errors, offline: dict.offline }} />
         ) : (
           <NeedSession locale={locale} dict={dict} />
         )}

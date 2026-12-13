@@ -288,9 +288,28 @@ html[data-lite] *::after {
   transition-duration: 1ms !important;
   box-shadow: none !important;
 }
+html[data-lite] [data-decor] {
+  display: none;
+}
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--dur-base);
   animation-timing-function: var(--ease-out);
+}
+
+/* Printing the poster: only the poster, on white, no page chrome. */
+@media print {
+  header,
+  footer,
+  [data-testid='app-shell'] {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .poster {
+    border: 0 !important;
+    max-width: none !important;
+  }
 }

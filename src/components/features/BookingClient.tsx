@@ -4,18 +4,30 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Dictionary } from '@/i18n/dictionaries'
 import { send, uuid } from '@/lib/client/send'
+import { idbStore } from '@/lib/offline/queue'
 import { Button } from '@/components/ui/Button'
 import { Notice } from '@/components/ui/Notice'
 import { TextField } from '@/components/ui/TextField'
 
 const parentKey = (id: string) => `tandau:parent:${id}`
 
-export function BookForm({ opportunityId, locale, t }: { opportunityId: string; locale: 'kk' | 'ru'; t: Pick<Dictionary, 'opp' | 'errors'> }) {
+export function BookForm({
+  opportunityId,
+  title,
+  locale,
+  t,
+}: {
+  opportunityId: string
+  title: string
+  locale: 'kk' | 'ru'
+  t: Pick<Dictionary, 'opp' | 'errors' | 'offline'>
+}) {
   const router = useRouter()
   // One key per screen: a double tap or a retry on a slow network books only once.
   const [key] = useState(uuid)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [queued, setQueued] = useState(false)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -23,20 +35,35 @@ export function BookForm({ opportunityId, locale, t }: { opportunityId: string; 
     setError(null)
     const f = new FormData(event.currentTarget)
     const nickname = String(f.get('nickname') ?? '').trim()
-    const { data, error } = await send(
-      '/api/bookings',
-      'POST',
-      { opportunityId, idempotencyKey: key, nickname: nickname || undefined, website: String(f.get('website') ?? '') || undefined },
-      t.errors,
-    )
+    const body = { opportunityId, idempotencyKey: key, nickname: nickname || undefined, website: String(f.get('website') ?? '') || undefined }
+    const { data, error, network } = await send('/api/bookings', 'POST', body, t.errors)
     if (data?.bookingId) {
       if (data.parentPath) sessionStorage.setItem(parentKey(data.bookingId), location.origin + data.parentPath)
       return router.push(`/${locale}/b/${data.bookingId}`)
+    }
+    // No network: keep the booking on this phone; the app shell sends it when the network is back.
+    // The same idempotency key makes a late double send book once.
+    if (network) {
+      const saved = await idbStore()
+        .put({ id: key, url: '/api/bookings', body, label: title, lang: locale, createdAt: Date.now() })
+        .then(() => true)
+        .catch(() => false)
+      if (saved) {
+        setQueued(true)
+        setBusy(false)
+        return
+      }
     }
     setError(error)
     setBusy(false)
   }
 
+  if (queued)
+    return (
+      <div data-testid="booking-queued">
+        <Notice tone="info">{t.offline.queued}</Notice>
+      </div>
+    )
   return (
     <form onSubmit={submit} className="space-y-4">
       <TextField name="nickname" label={t.opp.nickname} hint={t.opp.nicknameHint} maxLength={24} autoComplete="off" />

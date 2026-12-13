@@ -92,6 +92,11 @@ async function Cabinet({ locale, dict, created }: { locale: 'kk' | 'ru'; dict: D
                 <p className="font-semibold">
                   {s.status === 'published' ? <Link className="underline underline-offset-2" href={`/${locale}/o/${s.id}`}>{s.title}</Link> : s.title}
                 </p>
+                {s.status === 'published' ? (
+                  <Link className="text-sm underline underline-offset-2" href={`/${locale}/poster?o=${s.id}`}>
+                    {dict.org.poster}
+                  </Link>
+                ) : null}
                 <p className="text-sm text-muted">
                   {dict.kinds[s.kind as keyof Dictionary['kinds']]} · {s.startsAt ? formatSlotTime(s.startsAt, locale) : dict.opps.noDate} ·{' '}
                   {fill(dict.org.seats, { taken: s.taken, capacity: s.capacity })} · {dict.org.slotStatus[s.status as keyof Dictionary['org']['slotStatus']]}
