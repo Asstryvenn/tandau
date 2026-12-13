@@ -52,6 +52,15 @@ describe('POST /api/sessions', () => {
     expect(row!.token_hash).toMatch(/^[0-9a-f]{64}$/)
   })
 
+  it('rejects a nickname with a phone number in it, like the booking form does (decision 44)', async () => {
+    for (const nickname of ['87011234567', 'Арман 8701 123', '+7 701 12 34']) {
+      const res = await create(req(BASE, { body: { ...valid, nickname } }))
+      expect(res.status, nickname).toBe(400)
+    }
+    expect((await db()`select count(*)::int as n from student_sessions`)[0]!.n).toBe(0)
+    expect((await create(req(BASE, { body: { ...valid, nickname: 'Арман 11Б' } }))).status).toBe(201)
+  })
+
   it('rejects an interest tag that is not in the catalog', async () => {
     const res = await create(req(BASE, { body: { ...valid, interests: ['it', 'hacking'] } }))
     expect(res.status).toBe(400)

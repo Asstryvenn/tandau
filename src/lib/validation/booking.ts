@@ -1,13 +1,7 @@
 import { z } from 'zod'
+import { nicknameSchema } from '@/lib/validation/nickname'
 
-/** A nickname is only how the host greets you. No phone numbers smuggled in it. */
-const nickname = z
-  .string()
-  .trim()
-  .min(1)
-  .max(24)
-  .refine((s) => (s.match(/\d/g)?.length ?? 0) < 5)
-  .optional()
+const nickname = nicknameSchema.optional()
 
 export const bookingCreateSchema = z.object({
   opportunityId: z.uuid(),

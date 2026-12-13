@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { BASELINE_ANSWERS, GRADE_BANDS, INTERESTS, MAX_INTERESTS } from '@/lib/catalog/interests'
+import { nicknameSchema } from '@/lib/validation/nickname'
 
 /**
  * What a student tells us. Unknown fields are dropped by zod, so nothing
@@ -14,7 +15,7 @@ export const sessionInputSchema = z.object({
     .max(MAX_INTERESTS)
     .refine((list) => new Set(list).size === list.length),
   baselineContacts: z.union(BASELINE_ANSWERS.map((n) => z.literal(n)) as [z.ZodLiteral<0>, z.ZodLiteral<1>, z.ZodLiteral<2>, z.ZodLiteral<3>]),
-  nickname: z.string().trim().min(1).max(24).optional(),
+  nickname: nicknameSchema.optional(),
 })
 export type SessionInput = z.infer<typeof sessionInputSchema>
 
