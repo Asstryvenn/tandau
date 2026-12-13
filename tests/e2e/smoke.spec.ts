@@ -41,3 +41,17 @@ test('no horizontal scroll on a 360px screen in Kazakh', async ({ page }) => {
   const width = await page.evaluate(() => document.scrollingElement!.scrollWidth)
   expect(width).toBeLessThanOrEqual(360)
 })
+
+test('privacy and rules pages open from the footer in both languages and fit 360px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 })
+  for (const lang of ['kk', 'ru']) {
+    await page.goto(`/${lang}`)
+    await page.getByRole('contentinfo').getByRole('link').first().click()
+    await expect(page.getByTestId('privacy')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    await page.goto(`/${lang}`)
+    await page.getByRole('contentinfo').getByRole('link').nth(1).click()
+    await expect(page.getByTestId('rules')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  }
+})
