@@ -8,13 +8,14 @@ import { getNextInvitations } from '@/server/repos/opportunities'
 import { listStudentBookings } from '@/server/repos/bookings'
 import { LinkButton } from '@/components/ui/Button'
 import { DataBadge } from '@/components/ui/DataBadge'
+import { Notice } from '@/components/ui/Notice'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { NeedSession } from '@/components/features/NeedSession'
 import { DeleteMyData } from '@/components/features/FeedbackClient'
 
 export const metadata = { robots: { index: false } }
 
-export default async function MePage() {
+export default async function MePage({ searchParams }: PageProps<'/[lang]/me'>) {
   const locale = await getLocale()
   const dict = await getDictionary()
   return (
@@ -24,15 +25,23 @@ export default async function MePage() {
         <p className="text-lg text-muted">{dict.me.lead}</p>
       </header>
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-        <Me locale={locale} dict={dict} />
+        <Me locale={locale} dict={dict} query={searchParams} />
       </Suspense>
     </div>
   )
 }
 
-async function Me({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary }) {
+async function Me({ locale, dict, query }: { locale: 'kk' | 'ru'; dict: Dictionary; query: PageProps<'/[lang]/me'>['searchParams'] }) {
   const session = await getCurrentSession()
-  if (!session) return <NeedSession locale={locale} dict={dict} />
+  if (!session) {
+    const { deleted } = await query
+    return (
+      <div className="space-y-4">
+        {deleted === '1' ? <Notice tone="success">{dict.me.deleted}</Notice> : null}
+        <NeedSession locale={locale} dict={dict} />
+      </div>
+    )
+  }
   const [bookings, next] = await Promise.all([
     listStudentBookings(session.id, locale),
     getNextInvitations(session, locale),

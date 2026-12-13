@@ -5,6 +5,17 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  async headers() {
+    return [{
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+        { key: 'Permissions-Policy', value: 'geolocation=(), camera=(), microphone=()' },
+      ],
+    }]
+  },
   // Lost network: navigations wait and retry instead of failing; useOffline() tells the UI.
   experimental: { useOffline: true },
   turbopack: {

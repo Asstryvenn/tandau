@@ -41,7 +41,7 @@ async function MyBookings({ locale, dict }: { locale: 'kk' | 'ru'; dict: Diction
   const bookings = await listStudentBookings(session.id, locale)
   if (!bookings.length) return null
   return (
-    <section aria-labelledby="mine" className="space-y-3">
+    <section aria-labelledby="mine" className="space-y-3" data-offline-private>
       <h2 id="mine" className="text-title">{dict.opps.yours}</h2>
       <ul className="space-y-2">
         {bookings.map((b) => (
