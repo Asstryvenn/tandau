@@ -1,5 +1,6 @@
 import 'server-only'
 import { after } from 'next/server'
+import { z } from 'zod'
 import ru from '@/i18n/messages/ru.json'
 import kk from '@/i18n/messages/kk.json'
 import { fill } from '@/i18n/format'
@@ -112,17 +113,23 @@ export function notifyLater(event: NotifyEvent, origin?: string): void {
 
 // --- Incoming updates -------------------------------------------------------------------
 
-type Chat = { id: number; type: string }
-export type TelegramUpdate = {
-  update_id: number
-  message?: { chat: Chat; text?: string; from?: { language_code?: string } }
-  callback_query?: {
-    id: string
-    data?: string
-    from?: { language_code?: string }
-    message?: { message_id: number; chat: Chat; text?: string }
-  }
-}
+const chat = z.object({ id: z.number().int(), type: z.string().max(32) })
+const from = z.object({ language_code: z.string().max(16).optional() }).optional()
+
+/** The parts of a Telegram update the bot reads; anything else in it is dropped. */
+export const telegramUpdateSchema = z.object({
+  update_id: z.number().int(),
+  message: z.object({ chat, text: z.string().max(4096).optional(), from }).optional(),
+  callback_query: z
+    .object({
+      id: z.string().max(64),
+      data: z.string().max(64).optional(),
+      from,
+      message: z.object({ message_id: z.number().int(), chat, text: z.string().max(4096).optional() }).optional(),
+    })
+    .optional(),
+})
+export type TelegramUpdate = z.infer<typeof telegramUpdateSchema>
 
 const userLang = (code?: string): Lang => (code?.startsWith('kk') ? 'kk' : 'ru')
 const say = (chatId: number, text: string) => tg('sendMessage', { chat_id: chatId, text })

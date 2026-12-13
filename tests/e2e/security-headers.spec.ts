@@ -30,6 +30,10 @@ test('pages and API answer with security headers', async ({ page }) => {
     expect(h['permissions-policy'], path).toContain('geolocation=()')
     expect(h['permissions-policy'], path).toContain('camera=()')
   }
+  // An address without a route answers in the same JSON error format.
+  const nope = await page.request.get('/api/nope')
+  expect(nope.status()).toBe(404)
+  expect(await nope.json()).toEqual({ error: { code: 'not_found', messageKey: 'errors.not_found' } })
   // The Telegram webhook still answers in JSON (it is rejected here only because the secret is missing).
   const hook = await page.request.post('/api/telegram/webhook', { data: { update_id: 1 } })
   expect(hook.status()).toBe(401)

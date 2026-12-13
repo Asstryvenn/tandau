@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { INTERESTS } from '@/lib/catalog/interests'
 import { GROUP_FORMATS, OPP_KINDS } from '@/lib/validation/admin'
+import { linkTokenSchema } from '@/lib/validation/params'
 
 const optionalText = (max: number) =>
   z
@@ -10,7 +11,7 @@ const optionalText = (max: number) =>
     .transform((v) => (v === '' ? undefined : v))
     .optional()
 
-export const orgLoginSchema = z.object({ token: z.string().min(20).max(100) })
+export const orgLoginSchema = z.object({ token: linkTokenSchema })
 
 /** Host answers on a booking. A new time is only asked for with "propose_time" and must be ahead. */
 export const orgBookingActionSchema = z.discriminatedUnion('action', [

@@ -85,6 +85,18 @@ describe('Telegram bot', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('a malformed update is acknowledged once and ignored, not retried by Telegram as a 500', async () => {
+    for (const bad of [
+      { update_id: ++updateId, message: { text: '/stop' } },
+      { update_id: ++updateId, message: { chat: { id: 'x', type: 'private' }, text: '/stop' } },
+      { update_id: ++updateId, callback_query: { data: 'bk:confirm:x' } },
+    ]) {
+      const res = await hook(bad)
+      expect(res.status, JSON.stringify(bad)).toBe(200)
+    }
+    expect(calls).toHaveLength(0)
+  })
+
   it('the cabinet link ties the chat to the organization once; the bot answers in the cabinet language', async () => {
     const org = await makeOrg({ name: 'Аптека №1' })
     const res = await orgLink(req(`${B}/org/telegram`, { body: { lang: 'kk' }, cookie: asOrg(org) }))
