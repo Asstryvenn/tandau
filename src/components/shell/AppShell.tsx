@@ -99,9 +99,11 @@ export function AppShell({ locale, t }: { locale: 'kk' | 'ru'; t: Pick<Dictionar
     }
   }, [locale])
 
-  if (!offline && notes.length === 0) return null
+  // The live region is always in the page and only its content comes and goes: a region added together with its text
+  // is often not announced by screen readers.
+  const empty = !offline && notes.length === 0
   return (
-    <div className="mx-auto max-w-3xl space-y-2 px-4 pt-3" data-testid="app-shell">
+    <div className={empty ? undefined : 'mx-auto max-w-3xl space-y-2 px-4 pt-3'} aria-live="polite" data-testid={empty ? undefined : 'app-shell'}>
       {offline ? (
         <div data-testid="offline-banner">
           <Notice tone="info" className="text-sm">
