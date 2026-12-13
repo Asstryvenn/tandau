@@ -3,6 +3,7 @@ import { db } from '@/server/db'
 import { HttpError } from '@/server/http'
 import { assertCanTouch, type Actor } from '@/server/auth'
 import { hashSecret, randomToken } from '@/server/crypto'
+import { canConfirmOriginalTime, type TimePreference } from '@/lib/booking/time-preference'
 import { nextStatus, type BookingStatus } from '@/lib/booking/state'
 import { canRepeatOpportunity, templateInterests, type OpportunityTemplate } from '@/lib/repeat-opportunity'
 import type { OrgBookingAction, OrgOppCreate } from '@/lib/validation/org'
@@ -62,6 +63,7 @@ export type OrgBookingRow = {
   gradeBand: string
   answerText: string | null
   proposedAt: Date | null
+  timePreference: TimePreference | null
   parentAcked: boolean
   createdAt: Date
   isDemo: boolean
@@ -81,10 +83,10 @@ export async function listOrgBookings(orgId: string, locale: 'kk' | 'ru'): Promi
   const kk = locale === 'kk'
   return db()<OrgBookingRow[]>`
     select b.id, b.status::text as status, b.nickname, s.grade_band as "gradeBand", b.answer_text as "answerText",
-           b.proposed_at as "proposedAt", b.parent_ack_at is not null as "parentAcked", b.created_at as "createdAt",
+           b.proposed_at as "proposedAt", b.time_preference as "timePreference", b.parent_ack_at is not null as "parentAcked", b.created_at as "createdAt",
            b.is_demo as "isDemo", o.id as "opportunityId",
            case when ${kk} then coalesce(o.title_kk, o.title_ru) else o.title_ru end as title,
-           o.starts_at as "startsAt", o.duration_minutes as "durationMinutes", o.group_format as "groupFormat",
+           case when b.time_preference is null then o.starts_at end as "startsAt", o.duration_minutes as "durationMinutes", o.group_format as "groupFormat",
            coalesce(coalesce(b.proposed_at, o.starts_at) <= now(), true) as started,
            (select f.would_invite_again from feedback f where f.booking_id = b.id and f.author = 'org') as "orgInvitedAgain"
     from bookings b
@@ -98,14 +100,15 @@ export async function listOrgBookings(orgId: string, locale: 'kk' | 'ru'): Promi
 export async function orgBookingAction(orgId: string, bookingId: string, input: OrgBookingAction): Promise<BookingStatus> {
   await requireCabinet(orgId)
   return db().begin(async (tx) => {
-    const [b] = await tx<{ status: BookingStatus; starts_at: Date | null; proposed_at: Date | null }[]>`
-      select b.status::text as status, o.starts_at, b.proposed_at
+    const [b] = await tx<{ status: BookingStatus; starts_at: Date | null; proposed_at: Date | null; time_preference: TimePreference | null }[]>`
+      select b.status::text as status, o.starts_at, b.proposed_at, b.time_preference
       from bookings b join opportunities o on o.id = b.opportunity_id
       where b.id = ${bookingId} and o.org_id = ${orgId}
       for update of b`
     if (!b) throw new HttpError(404, 'not_found')
     const next = nextStatus(b.status, input.action, 'org')
     if (!next) throw new HttpError(409, 'invalid_transition')
+    if (input.action === 'confirm' && !canConfirmOriginalTime(b.time_preference)) throw new HttpError(409, 'time_proposal_required')
     // "Came" / "didn't come" only once the meeting time has started.
     if (input.action === 'complete' || input.action === 'no_show') {
       const at = b.proposed_at ?? b.starts_at
@@ -115,6 +118,7 @@ export async function orgBookingAction(orgId: string, bookingId: string, input: 
     await tx`
       update bookings set status = ${next},
         proposed_at = coalesce(${proposedAt}, proposed_at),
+        parent_ack_at = case when ${input.action} = 'propose_time' and time_preference is not null then null else parent_ack_at end,
         org_completed_at = case when ${next} in ('completed', 'no_show') then now() else org_completed_at end,
         updated_at = now()
       where id = ${bookingId}`

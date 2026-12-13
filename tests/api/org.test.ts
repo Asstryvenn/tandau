@@ -241,3 +241,30 @@ describe('repeat an opportunity', () => {
     expect(await db()`select id from opportunities where org_id = ${host}`).toHaveLength(3)
   })
 })
+
+describe('student requests another time', () => {
+  beforeEach(resetDb)
+
+  it('accepts only a preset period and requires the host to send a future proposal', async () => {
+    const org = await makeOrg()
+    const cookie = await student()
+    const opportunityId = await makeOpportunity({ orgId: org, startsAt: inDays(1) })
+    const idempotencyKey = randomUUID()
+    const submit = (timePreference: string) => book(req(`${B}/bookings`, { body: { opportunityId, idempotencyKey, timePreference }, cookie }))
+    expect((await submit('personal availability')).status).toBe(400)
+    const first = await submit('after_school')
+    expect(first.status).toBe(201)
+    const { bookingId } = await first.json()
+    expect(await (await submit('weekend')).json()).toMatchObject({ bookingId, parentPath: null })
+    const booking = async () => (await (await getBooking(req(`${B}/bookings/${bookingId}`, { method: 'GET', cookie }), ctx(bookingId))).json()).booking
+    expect(await booking()).toMatchObject({ timePreference: 'after_school', startsAt: null, status: 'requested' })
+    const rejected = await orgAction(org, bookingId, { action: 'confirm' })
+    expect(rejected.status).toBe(409)
+    expect((await rejected.json()).error.code).toBe('time_proposal_required')
+    const proposedAt = inDays(4).toISOString()
+    expect((await orgAction(org, bookingId, { action: 'propose_time', proposedAt })).status).toBe(200)
+    const accepted = await studentPatch(req(`${B}/bookings/${bookingId}`, { method: 'PATCH', body: { action: 'accept_time' }, cookie }), ctx(bookingId))
+    expect(accepted.status).toBe(200)
+    expect(await booking()).toMatchObject({ status: 'confirmed', startsAt: proposedAt })
+  })
+})

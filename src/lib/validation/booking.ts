@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TIME_PREFERENCES } from '@/lib/booking/time-preference'
 
 /** A nickname is only how the host greets you. No phone numbers smuggled in it. */
 const nickname = z
@@ -13,6 +14,7 @@ export const bookingCreateSchema = z.object({
   opportunityId: z.uuid(),
   idempotencyKey: z.uuid(),
   nickname,
+  timePreference: z.enum(TIME_PREFERENCES).optional(),
   /** Honeypot: a hidden field people never fill. Bots do. */
   website: z.string().max(0).optional(),
 })

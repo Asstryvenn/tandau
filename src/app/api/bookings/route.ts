@@ -13,7 +13,7 @@ export const POST = handle(async (request: NextRequest) => {
   if (!(await rateLimit(`booking:create:${session.id}`, 20, 3600))) throw new HttpError(429, 'rate_limited')
   const input = await readJson(request, bookingCreateSchema)
   const { bookingId, parentToken } = await createBooking(session.id, input.opportunityId, input)
-  notifyLater({ type: 'booking_created', bookingId }, new URL(request.url).origin)
+  if (parentToken) notifyLater({ type: 'booking_created', bookingId }, new URL(request.url).origin)
   return NextResponse.json(
     { bookingId, parentPath: parentToken ? `/${session.lang}/p/${parentToken}` : null },
     { status: 201 },

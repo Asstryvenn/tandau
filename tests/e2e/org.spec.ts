@@ -117,3 +117,36 @@ test('repeat a completed demo visit with new date and capacity at 360px', async 
     await team.close()
   }
 })
+
+test('a student requests a weekend and accepts the host proposal at 360px', async ({ page, browser }) => {
+  const team = await browser.newContext()
+  const employer = await browser.newContext()
+  try {
+    const { orgId, opportunityId } = await teamWithQuickDemo(team.request)
+    const token = (await loginPath(team.request, orgId, 'kk')).split('/login/')[1]
+    expect((await employer.request.post('/api/org/login', { data: { token } })).status()).toBe(200)
+    expect((await page.request.post('/api/sessions', { data: { lang: 'kk', gradeBand: '10', interests: ['creative'], baselineContacts: 0 } })).status()).toBe(201)
+    await page.setViewportSize({ width: 360, height: 760 })
+    await page.goto(`/kk/o/${opportunityId}`)
+    await page.getByLabel(kk.opp.timeChoice).selectOption('weekend')
+    await page.getByRole('button', { name: kk.opp.requestTime }).click()
+    await expect(page.getByText(kk.booking.awaitTime)).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    const cabinet = await employer.newPage()
+    await cabinet.setViewportSize({ width: 360, height: 760 })
+    await cabinet.goto('/kk/org')
+    const row = cabinet.getByTestId('org-booking').filter({ hasText: kk.org.timePreference.weekend })
+    await expect(row).toBeVisible()
+    await expect(row.getByRole('button', { name: kk.org.confirm, exact: true })).toHaveCount(0)
+    const match = page.url().match(/\/b\/([^/]+)$/)
+    const bookingId = match![1]
+    expect((await employer.request.patch(`/api/org/bookings/${bookingId}`, {
+      data: { action: 'propose_time', proposedAt: '2030-03-15T10:00:00+05:00' },
+    })).status()).toBe(200)
+    await page.reload()
+    await page.getByRole('button', { name: kk.booking.acceptTime }).click()
+    await expect(page.getByTestId('booking-status')).toHaveAttribute('data-status', 'confirmed')
+  } finally {
+    await Promise.all([team.close(), employer.close()])
+  }
+})

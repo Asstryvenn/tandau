@@ -2,6 +2,7 @@ import 'server-only'
 import { db } from '@/server/db'
 import { HttpError } from '@/server/http'
 import { hashSecret, randomToken } from '@/server/crypto'
+import { isFutureProposal, type TimePreference } from '@/lib/booking/time-preference'
 import { nextStatus, type BookingStatus } from '@/lib/booking/state'
 
 /** A parent link works for 30 days: long enough to open it before and after the visit. */
@@ -19,17 +20,25 @@ function newParentToken() {
 export async function createBooking(
   sessionId: string,
   opportunityId: string,
-  { idempotencyKey, nickname }: { idempotencyKey: string; nickname?: string },
+  { idempotencyKey, nickname, timePreference }: { idempotencyKey: string; nickname?: string; timePreference?: TimePreference },
 ): Promise<{ bookingId: string; parentToken: string | null }> {
   const parent = newParentToken()
-  const [row] = await db()<{ booking_id: string | null; error: string | null }[]>`
-    select * from book_opportunity(${opportunityId}, ${sessionId}, ${idempotencyKey}, ${nickname ?? null}, ${parent.hash}, ${parent.expires})`
-  if (!row || row.error) {
-    const code = row?.error ?? 'internal'
-    throw new HttpError(code === 'not_found' ? 404 : 409, code)
-  }
-  const [b] = await db()<{ fresh: boolean }[]>`select parent_token_hash = ${parent.hash} as fresh from bookings where id = ${row.booking_id}`
-  return { bookingId: row.booking_id!, parentToken: b?.fresh ? parent.token : null }
+  return db().begin(async (tx) => {
+    const [row] = await tx<{ booking_id: string | null; error: string | null }[]>`
+      select * from book_opportunity(${opportunityId}, ${sessionId}, ${idempotencyKey}, ${nickname ?? null}, ${parent.hash}, ${parent.expires})`
+    if (!row?.booking_id || row.error) {
+      const code = row?.error ?? 'internal'
+      throw new HttpError(code === 'not_found' ? 404 : 409, code)
+    }
+    const [b] = await tx<{ fresh: boolean; canPropose: boolean }[]>`
+      select b.parent_token_hash = ${parent.hash} as fresh, o.org_id is not null as "canPropose"
+      from bookings b join opportunities o on o.id = b.opportunity_id where b.id = ${row.booking_id}`
+    if (b?.fresh && timePreference) {
+      if (!b.canPropose) throw new HttpError(400, 'validation_failed')
+      await tx`update bookings set time_preference = ${timePreference} where id = ${row.booking_id}`
+    }
+    return { bookingId: row.booking_id, parentToken: b?.fresh ? parent.token : null }
+  })
 }
 
 export type BookingView = {
@@ -37,6 +46,7 @@ export type BookingView = {
   status: BookingStatus
   nickname: string | null
   proposedAt: Date | null
+  timePreference: TimePreference | null
   parentAckAt: Date | null
   createdAt: Date
   isDemo: boolean
@@ -61,11 +71,14 @@ export type BookingView = {
 function bookingQuery(locale: 'kk' | 'ru') {
   const kk = locale === 'kk'
   return db()`
-    select b.id, b.status::text as status, b.nickname, b.proposed_at as "proposedAt", b.parent_ack_at as "parentAckAt",
+    select b.id, b.status::text as status, b.nickname, b.proposed_at as "proposedAt", b.time_preference as "timePreference", b.parent_ack_at as "parentAckAt",
            b.created_at as "createdAt", b.is_demo as "isDemo",
            o.id as "opportunityId",
            case when ${kk} then coalesce(o.title_kk, o.title_ru) else o.title_ru end as title,
-           o.kind::text as kind, o.starts_at as "startsAt", o.duration_minutes as "durationMinutes",
+           o.kind::text as kind,
+           case when b.time_preference is null then o.starts_at
+                when b.status in ('confirmed', 'completed', 'no_show') then b.proposed_at end as "startsAt",
+           o.duration_minutes as "durationMinutes",
            o.location_text as "locationText", o.group_format as "groupFormat", o.task_brief as "taskBrief",
            coalesce(g.name, m.first_name) as "hostName",
            coalesce(g.host_first_name, m.first_name) as "hostFirstName",
@@ -98,6 +111,7 @@ export async function studentAction(sessionId: string, bookingId: string, action
     if (!b) throw new HttpError(404, 'not_found')
     const next = nextStatus(b.status, action, 'student')
     if (!next) throw new HttpError(409, 'invalid_transition')
+    if (action === 'accept_time' && !isFutureProposal(b.proposed_at, Date.now())) throw new HttpError(409, 'slot_past')
     await tx`update bookings set status = ${next}, updated_at = now() where id = ${bookingId}`
     return next
   })
