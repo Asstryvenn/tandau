@@ -32,3 +32,16 @@ export function invitationUnavailability(
   if (invitation.startsAt && invitation.startsAt.getTime() <= now) return 'past'
   return invitation.seatsLeft <= 0 ? 'full' : null
 }
+
+export function nextInvitations<T extends RelatedCandidate>(
+  candidates: T[],
+  lastMeeting: InvitationTopic & { isDemo: boolean },
+  interests: readonly string[],
+  excluded: ReadonlySet<string>,
+): T[] {
+  const topic = { tags: [...new Set([...lastMeeting.tags, ...interests])] }
+  return rankRelatedInvitations(candidates.filter((invitation) => invitation.isDemo === lastMeeting.isDemo), topic, {
+    exclude: excluded,
+    includeDemo: lastMeeting.isDemo,
+  })
+}

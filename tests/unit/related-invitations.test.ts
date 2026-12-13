@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { invitationUnavailability, rankRelatedInvitations } from '@/lib/related-invitations'
+import { invitationUnavailability, nextInvitations, rankRelatedInvitations } from '@/lib/related-invitations'
 
 it('distinguishes a closed, past, full, and available invitation', () => {
   const now = Date.UTC(2026, 11, 13)
@@ -17,4 +17,13 @@ it('ranks by shared interests before format, filters full and seen visits, and k
     { ...slot, id: 'demo', isDemo: true }, { ...slot, id: 'full', seatsLeft: 0 }, slot,
   ], slot, { exclude: new Set(['it']) })
   expect(ranked.map(({ id }) => id)).toEqual(['phone', 'same-kind'])
+})
+
+it('a follow-up uses interests and the last meeting while keeping real and test data separate', () => {
+  const open = { id: 'different', tags: ['engineering'], seatsLeft: 2, startsAt: null, isDemo: false }
+  const booked = { ...open, id: 'booked', tags: ['it'] }
+  const demo = { ...open, id: 'demo', isDemo: true }
+  const visits = [open, booked, demo]
+  expect(nextInvitations(visits, { tags: ['it'], isDemo: false }, ['engineering'], new Set(['booked']))).toEqual([open])
+  expect(nextInvitations(visits, { tags: ['it'], isDemo: true }, ['engineering'], new Set())).toEqual([demo])
 })

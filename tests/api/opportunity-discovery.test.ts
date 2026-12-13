@@ -1,6 +1,9 @@
 import { beforeEach, expect, it } from 'vitest'
 import { NextRequest } from 'next/server'
 import { GET as lesson } from '@/app/api/lesson/route'
+import { GET as nextInvitations } from '@/app/api/opportunities/next/route'
+import { POST as createSession } from '@/app/api/sessions/route'
+import { POST as book } from '@/app/api/bookings/route'
 import { GET as availability } from '@/app/api/opportunities/[id]/route'
 import { db } from '@/server/db'
 import { makeOpportunity, makeOrg } from '../helpers/factories'
@@ -37,4 +40,35 @@ it('offers available related visits for a stale QR without exposing drafts or te
   expect((await lookup(draft)).status).toBe(404)
   expect((await lookup(blocked)).status).toBe(404)
   expect((await (await lookup(replacement)).json()).opportunity.id).toBe(replacement)
+})
+
+it('suggests a new visit only after a meeting completed by this student', async () => {
+  const host = await makeOrg()
+  const occasion = await makeOpportunity({ orgId: host, tags: ['engineering'] })
+  const alternative = await makeOpportunity({ orgId: host, tags: ['engineering'], titleKk: 'Келесі сынама' })
+  await makeOpportunity({ orgId: host, tags: ['engineering'], isDemo: true })
+  const session = await createSession(new NextRequest('http://localhost/api/sessions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ lang: 'kk', gradeBand: '10', interests: ['it'], baselineContacts: 0 }),
+  }))
+  expect(session.status).toBe(201)
+  const cookie = session.headers.get('set-cookie')!.split(';')[0]!
+  const read = (auth?: string, lang = 'kk') => nextInvitations(new NextRequest(`http://localhost/api/opportunities/next?lang=${lang}`, {
+    headers: auth ? { cookie: auth } : {},
+  }))
+  expect((await read()).status).toBe(401)
+  expect((await read(cookie, 'de')).status).toBe(400)
+  const booked = await book(new NextRequest('http://localhost/api/bookings', {
+    method: 'POST',
+    headers: { cookie, 'content-type': 'application/json' },
+    body: JSON.stringify({ opportunityId: occasion, idempotencyKey: crypto.randomUUID() }),
+  }))
+  expect(booked.status).toBe(201)
+  expect(await (await read(cookie)).json()).toEqual({ afterMeeting: false, invitations: [] })
+  const { bookingId } = await booked.json()
+  await db()`update bookings set status = 'completed', org_completed_at = now() where id = ${bookingId}`
+  const result = await read(cookie)
+  expect(result.headers.get('cache-control')).toBe('private, no-store')
+  expect(await result.json()).toEqual({ afterMeeting: true, invitations: [expect.objectContaining({ id: alternative, title: 'Келесі сынама' })] })
 })

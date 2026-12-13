@@ -1,7 +1,8 @@
 import 'server-only'
 import { db } from '@/server/db'
+import type { StudentSession } from '@/server/session'
 import { HOME_PLACE } from '@/lib/calc/places'
-import { invitationUnavailability, rankRelatedInvitations } from '@/lib/related-invitations'
+import { invitationUnavailability, nextInvitations, rankRelatedInvitations } from '@/lib/related-invitations'
 import { pickLessonInvitations } from '@/lib/lesson'
 
 /**
@@ -91,6 +92,10 @@ export async function getOpenOpportunity(id: string, locale: 'kk' | 'ru'): Promi
   return row ?? null
 }
 
+function invitationPreview({ id, title, hostName, startsAt, seatsLeft, isDemo }: OpportunityCard) {
+  return { id, title, hostName, startsAt, seatsLeft, isDemo }
+}
+
 export async function getInvitationAvailability(id: string, locale: 'kk' | 'ru') {
   const [row] = await db()<(OpportunityCard & { status: string; placeId: string })[]>`
     ${cardQuery(locale, true)} and o.id = ${id}`
@@ -101,6 +106,24 @@ export async function getInvitationAvailability(id: string, locale: 'kk' | 'ru')
   const alternatives = rankRelatedInvitations(await listOpenOpportunities(placeId, locale), invitation, {
     exclude: new Set([id]),
     includeDemo: invitation.isDemo,
-  }).map(({ id, title, hostName, startsAt, seatsLeft, isDemo }) => ({ id, title, hostName, startsAt, seatsLeft, isDemo }))
+  }).map(invitationPreview)
   return { opportunity: null, reason, alternatives }
+}
+
+export async function getNextInvitations(session: StudentSession, locale: 'kk' | 'ru') {
+  const [lastMeeting] = await db()<{ tags: string[]; isDemo: boolean }[]>`
+    select o.tags, b.is_demo as "isDemo"
+    from bookings b join opportunities o on o.id = b.opportunity_id
+    where b.session_id = ${session.id} and b.status = 'completed'
+    order by b.is_demo, coalesce(b.org_completed_at, b.updated_at) desc, b.id
+    limit 1`
+  if (!lastMeeting) return { afterMeeting: false, invitations: [] }
+  const [candidates, seen] = await Promise.all([
+    listOpenOpportunities(session.placeId, locale),
+    db()<{ id: string }[]>`
+      select opportunity_id as id from bookings
+      where session_id = ${session.id} and status in ('requested', 'time_proposed', 'confirmed', 'completed')`,
+  ])
+  const invitations = nextInvitations(candidates, lastMeeting, session.interests, new Set(seen.map(({ id }) => id))).map(invitationPreview)
+  return { afterMeeting: true, invitations }
 }

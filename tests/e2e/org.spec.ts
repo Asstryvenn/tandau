@@ -184,3 +184,43 @@ test('participants see a scheduled discussion attached to a micro-task at 360px'
     await Promise.all([team.close(), sql.end()])
   }
 })
+
+test('after a demo meeting My tries suggests a new test invitation at 360px', async ({ page, browser }) => {
+  const team = await browser.newContext()
+  const employer = await browser.newContext()
+  try {
+    const { orgId } = await teamWithQuickDemo(team.request)
+    const publish = async (title: string) => {
+      const created = await team.request.post('/api/admin/opportunities', { data: {
+        orgId, kind: 'job_shadow', titleRu: title, tags: ['engineering', 'law'],
+        durationMinutes: 60, capacity: 3, groupFormat: 'group',
+      } })
+      expect(created.status()).toBe(201)
+      const { id } = await created.json()
+      expect((await team.request.patch(`/api/admin/opportunities/${id}`, { data: { status: 'published' } })).status()).toBe(200)
+      return id as string
+    }
+    const first = await publish('QA: первая встреча')
+    const second = await publish('QA: вторая встреча')
+    expect((await page.request.post('/api/sessions', { data: { lang: 'kk', gradeBand: '10', interests: ['law'], baselineContacts: 0 } })).status()).toBe(201)
+    const booked = await page.request.post('/api/bookings', { data: { opportunityId: first, idempotencyKey: crypto.randomUUID() } })
+    expect(booked.status()).toBe(201)
+    const { bookingId } = await booked.json()
+    await page.setViewportSize({ width: 360, height: 760 })
+    await page.goto('/kk/me')
+    const suggestions = page.getByTestId('next-invitations')
+    await expect(suggestions).toHaveCount(0)
+    const token = (await loginPath(team.request, orgId, 'kk')).split('/login/')[1]
+    expect((await employer.request.post('/api/org/login', { data: { token } })).status()).toBe(200)
+    for (const action of ['confirm', 'complete']) {
+      expect((await employer.request.patch(`/api/org/bookings/${bookingId}`, { data: { action } })).status()).toBe(200)
+    }
+    await page.reload()
+    await expect(suggestions.getByRole('heading', { name: kk.me.nextTitle })).toBeVisible()
+    await expect(suggestions.locator(`a[href="/kk/o/${first}"]`)).toHaveCount(0)
+    await expect(suggestions.locator(`a[href="/kk/o/${second}"]`)).toContainText(kk.badge.demo)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  } finally {
+    await Promise.all([team.close(), employer.close()])
+  }
+})
