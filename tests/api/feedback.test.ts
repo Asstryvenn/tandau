@@ -6,7 +6,7 @@ import { POST as book } from '@/app/api/bookings/route'
 import { PATCH as orgPatch } from '@/app/api/org/bookings/[id]/route'
 import { POST as feedback } from '@/app/api/feedback/route'
 import { GET as metrics } from '@/app/api/metrics/route'
-import { orgToken } from '@/server/auth'
+import { orgToken, staffToken } from '@/server/auth'
 import { db } from '@/server/db'
 import { resetDb } from '../helpers/db'
 import { makeOpportunity, makeOrg } from '../helpers/factories'
@@ -19,14 +19,16 @@ function req(url: string, init: { method?: string; body?: unknown; cookie?: stri
   return new NextRequest(url, { method: init.method ?? 'POST', headers, body: init.body === undefined ? undefined : JSON.stringify(init.body) })
 }
 const asOrg = (orgId: string) => `tandau_org=${orgToken(orgId)}`
-async function student(baselineContacts = 0): Promise<string> {
-  const res = await createSession(req(`${B}/sessions`, { body: { lang: 'ru', gradeBand: '10', interests: ['it'], baselineContacts } }))
+/** With the jury signed in on the phone, onboarding makes a test session (the only kind that books test invitations). */
+async function student(baselineContacts = 0, { jury = false } = {}): Promise<string> {
+  const cookie = jury ? `tandau_staff=${staffToken('demo')}` : undefined
+  const res = await createSession(req(`${B}/sessions`, { body: { lang: 'ru', gradeBand: '10', interests: ['it'], baselineContacts }, cookie }))
   return res.headers.get('set-cookie')!.match(/tandau_sid=[^;]+/)![0]
 }
 async function heldMeeting({ isDemo = false } = {}) {
   const org = await makeOrg({ isDemo })
   const opp = await makeOpportunity({ orgId: org, startsAt: new Date(Date.now() + 3 * 864e5), isDemo })
-  const cookie = await student(1)
+  const cookie = await student(1, { jury: isDemo })
   const { bookingId } = await (await book(req(`${B}/bookings`, { body: { opportunityId: opp, idempotencyKey: randomUUID() }, cookie }))).json()
   const act = (action: string) => orgPatch(req(`${B}/org/bookings/${bookingId}`, { method: 'PATCH', body: { action }, cookie: asOrg(org) }), { params: Promise.resolve({ id: bookingId }) })
   return { org, cookie, bookingId: bookingId as string, act }

@@ -19,12 +19,15 @@
 |---|---|---|
 | Школьник | случайный токен, в БД только HMAC | `tandau_sid`: httpOnly, Secure, SameSite=Lax, 180 дней |
 | Админ (команда) | пароль → роль `admin` | `tandau_staff`: httpOnly, Secure, SameSite=Strict, 12 ч, подпись HMAC |
-| Демо (жюри) | публичный пароль → роль `demo`: видит и меняет только `is_demo`-строки (`assertCanTouch`), всё созданное — тестовое | та же `tandau_staff` |
+| Демо (жюри) | публичный пароль → роль `demo`: видит и меняет только `is_demo`-строки (`assertCanTouch`), всё созданное — тестовое |
+| Тестовый школьник | анкета, пройденная на телефоне с cookie команды или жюри → `is_demo` сессия: видит тестовое и записывается только на тестовое | `tandau_sid`, как у школьника | та же `tandau_staff` |
 | Работодатель | ссылка от команды → `POST /api/org/login` | `tandau_org`: httpOnly, Secure, SameSite=Lax, 14 дней; каждое действие заново проверяет, что организация «проверена» |
 | Родитель | токен в ссылке `/p/<token>`, в БД только HMAC, 30 дней | нет |
 | Telegram | заголовок `X-Telegram-Bot-Api-Secret-Token` | нет |
 
 `requireActor(request, roles)` в `src/server/auth.ts` даёт `401` без cookie и `403` с чужой ролью.
+
+**Тестовое видят только свои.** Тестовые организации, приглашения, наставников и пути (`is_demo`) видят только команда и жюри (cookie `tandau_staff`), тестовый школьник и кабинет тестовой организации (`src/server/viewer.ts`). Настоящий школьник не видит их ни в списке, ни на карте, ни в результате, ни по прямой ссылке — так ничего, что написано под публичным демо-паролем, до него не доходит.
 
 ### Лимиты частоты
 
@@ -46,14 +49,14 @@
 
 | Метод и путь | Вход | Ответы |
 |---|---|---|
-| `POST /api/sessions` | `{ lang: 'kk'\|'ru', gradeBand: '9'\|'10'\|'11', interests: 1–5 из каталога, baselineContacts: 0–3, nickname?: ≤24 символов, меньше 5 цифр }` | `201 { recoveryCode, session }` + cookie; `400`; `429` |
+| `POST /api/sessions` | `{ lang: 'kk'\|'ru', gradeBand: '9'\|'10'\|'11', interests: 1–5 из каталога, baselineContacts: 0–3, nickname?: ≤24 символов, меньше 5 цифр }` | `201 { recoveryCode, session }` + cookie; с cookie команды или жюри сессия тестовая (`session.isDemo: true`); `400`; `429` |
 | `GET /api/sessions/me` | — | `200 { session }` (без id и хэшей); `401` |
 | `DELETE /api/sessions/me` | — | `204`, cookie стёрта, каскадом удалены условия, брони, отзывы; `401` |
 | `POST /api/sessions/restore` | `{ code }` (регистр, пробелы, дефис не важны) | `200 { session }` + новая cookie, старая перестаёт работать; `404 code_not_found`; `429` |
 | `GET /api/conditions` | — | `200 { conditions }`; `401` |
 | `PUT /api/conditions` | `{ conditions: [{ id, importance: 1–3, param? }] }` | `200 { conditions }`; `400`; `401` |
-| `GET /api/opportunities?lang=` | — | `200 { opportunities }`: опубликованные, будущие, у проверенных хозяев, с `seatsLeft` |
-| `POST /api/bookings` | `{ opportunityId, idempotencyKey: uuid, nickname?, website?: '' }` (`website` — ловушка для ботов) | `201 { bookingId, parentPath }`; повтор с тем же ключом → та же бронь (`parentPath: null`); `404`; `409 slot_past \| already_booked \| capacity_full \| conflict`; `429` |
+| `GET /api/opportunities?lang=` | — | `200 { opportunities }`: опубликованные, будущие, у проверенных хозяев, с `seatsLeft`; тестовые — только тем, кто их видит |
+| `POST /api/bookings` | `{ opportunityId, idempotencyKey: uuid, nickname?, website?: '' }` (`website` — ловушка для ботов) | `201 { bookingId, parentPath }`; повтор с тем же ключом → та же бронь (`parentPath: null`); `404` (в т. ч. тестовое приглашение для настоящего школьника); `409 slot_past \| already_booked \| capacity_full \| conflict \| demo_mismatch` (тестовая анкета → настоящее приглашение или наоборот); `429` |
 | `GET /api/bookings/:id` | — | `200 { booking }` (контакт хозяина — только после подтверждения); чужая бронь → `404` |
 | `PATCH /api/bookings/:id` | `{ action: 'cancel'\|'accept_time' }` | `200 { status }`; `409 invalid_transition`; `404` |
 | `POST /api/bookings/:id/parent-link` | `{}` | `200 { parentPath }`, старая ссылка перестаёт работать; `404` |
@@ -118,4 +121,4 @@
 
 ## Коды ошибок
 
-`validation_failed`, `invalid_json`, `invalid_body`, `body_too_large`, `unsupported_media_type`, `unauthorized`, `forbidden`, `not_found`, `rate_limited`, `wrong_password`, `code_not_found`, `slot_past`, `capacity_full`, `already_booked`, `conflict`, `invalid_transition`, `link_expired`, `not_started`, `kind_not_agreed`, `org_not_verified`, `not_completed`, `already_sent`, `bot_not_configured`, `https_required`, `db_unavailable`, `internal` (и `offline` — его ставит сам клиент без сети). Для каждого есть текст в `src/i18n/messages/{kk,ru}.json` → `errors`.
+`validation_failed`, `invalid_json`, `invalid_body`, `body_too_large`, `unsupported_media_type`, `unauthorized`, `forbidden`, `not_found`, `rate_limited`, `wrong_password`, `code_not_found`, `slot_past`, `capacity_full`, `already_booked`, `conflict`, `demo_mismatch`, `invalid_transition`, `link_expired`, `not_started`, `kind_not_agreed`, `org_not_verified`, `not_completed`, `already_sent`, `bot_not_configured`, `https_required`, `db_unavailable`, `internal` (и `offline` — его ставит сам клиент без сети). Для каждого есть текст в `src/i18n/messages/{kk,ru}.json` → `errors`.

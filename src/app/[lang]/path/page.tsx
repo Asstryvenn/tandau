@@ -3,6 +3,7 @@ import { connection } from 'next/server'
 import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
 import { fill } from '@/i18n/format'
 import { getCurrentSession } from '@/server/session'
+import { pageSeesDemo } from '@/server/viewer'
 import { getConditions } from '@/server/repos/conditions'
 import { loadPlaceSnapshot } from '@/server/repos/place-snapshot'
 import { bookable, matchConditions } from '@/lib/match/match'
@@ -46,7 +47,7 @@ async function Paths({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary }
       </div>
     )
   const now = new Date()
-  const data = await loadPlaceSnapshot(session.placeId, locale)
+  const data = await loadPlaceSnapshot(session.placeId, locale, { showDemo: await pageSeesDemo(session) })
   const { verdicts, coverage, today } = matchConditions({ conditions, interests: session.interests, data, now })
   const notYet = verdicts.filter((v) => v.status !== 'have')
   const call = bookable(data.opportunities, now).find((o) => o.kind === 'mentor_call')

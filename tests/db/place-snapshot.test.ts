@@ -18,7 +18,7 @@ describe('loadPlaceSnapshot', () => {
       values ('t', 'r', 'temirtau', 'kk', '10', '{medicine}', 0) returning id`
     await db()`insert into bookings (opportunity_id, session_id, idempotency_key, status) values (${opp}, ${s!.id}, gen_random_uuid(), 'requested')`
 
-    const snap = await loadPlaceSnapshot('temirtau', 'kk')
+    const snap = await loadPlaceSnapshot('temirtau', 'kk', { showDemo: false })
     const mine = snap.opportunities.find((o) => o.id === opp)!
     expect(mine).toMatchObject({ title: 'Дәріханадағы күн', hostName: 'Аптека', taken: 1, capacity: 2, hostStatus: 'verified', tags: ['medicine'] })
     expect(snap.opportunities.map((o) => o.hostStatus).sort()).toEqual(['blocked', 'verified'])

@@ -64,14 +64,14 @@ export function publicSession(s: StudentSession) {
 }
 
 export async function createSession(
-  input: SessionInput & { placeId: string },
+  input: SessionInput & { placeId: string; isDemo: boolean },
 ): Promise<{ session: StudentSession; token: string; recoveryCode: string }> {
   const token = randomToken()
   const recoveryCode = newRecoveryCode()
   const [row] = await db()<Row[]>`
-    insert into student_sessions (token_hash, recovery_hash, place_id, lang, grade_band, interests, baseline_contacts, nickname)
+    insert into student_sessions (token_hash, recovery_hash, place_id, lang, grade_band, interests, baseline_contacts, nickname, is_demo)
     values (${hashSecret(token)}, ${hashSecret(normalizeRecoveryCode(recoveryCode)!)}, ${input.placeId}, ${input.lang},
-            ${input.gradeBand}, ${input.interests}, ${input.baselineContacts}, ${input.nickname ?? null})
+            ${input.gradeBand}, ${input.interests}, ${input.baselineContacts}, ${input.nickname ?? null}, ${input.isDemo})
     returning ${db()(COLUMNS)}`
   return { session: toSession(row!), token, recoveryCode }
 }

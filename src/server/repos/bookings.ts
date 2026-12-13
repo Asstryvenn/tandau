@@ -15,15 +15,23 @@ function newParentToken() {
 /**
  * Books a seat. Idempotent: the same key returns the same booking (parentToken is then
  * null: only its hash is stored, a new link is made on the booking page).
+ *
+ * Test and real never mix: a test invitation does not exist for a viewer who may not see it
+ * (404), and a test session cannot book a real invitation (409 demo_mismatch), so a real
+ * employer never gets a request from the jury and real metrics stay real.
  */
 export async function createBooking(
-  sessionId: string,
+  session: { id: string; isDemo: boolean },
   opportunityId: string,
   { idempotencyKey, nickname }: { idempotencyKey: string; nickname?: string },
+  { showDemo }: { showDemo: boolean },
 ): Promise<{ bookingId: string; parentToken: string | null }> {
+  const [opp] = await db()<{ is_demo: boolean }[]>`select is_demo from opportunities where id = ${opportunityId}`
+  if (!opp || (opp.is_demo && !showDemo)) throw new HttpError(404, 'not_found')
+  if (opp.is_demo !== session.isDemo) throw new HttpError(409, 'demo_mismatch')
   const parent = newParentToken()
   const [row] = await db()<{ booking_id: string | null; error: string | null }[]>`
-    select * from book_opportunity(${opportunityId}, ${sessionId}, ${idempotencyKey}, ${nickname ?? null}, ${parent.hash}, ${parent.expires})`
+    select * from book_opportunity(${opportunityId}, ${session.id}, ${idempotencyKey}, ${nickname ?? null}, ${parent.hash}, ${parent.expires})`
   if (!row || row.error) {
     const code = row?.error ?? 'internal'
     throw new HttpError(code === 'not_found' ? 404 : 409, code)

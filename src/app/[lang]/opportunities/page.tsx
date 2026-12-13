@@ -7,6 +7,7 @@ import { formatSlotTime } from '@/lib/format'
 import { listOpenOpportunities } from '@/server/repos/opportunities'
 import { listStudentBookings } from '@/server/repos/bookings'
 import { getCurrentSession } from '@/server/session'
+import { pageSeesDemo } from '@/server/viewer'
 import { DataBadge } from '@/components/ui/DataBadge'
 import { Skeleton } from '@/components/ui/Skeleton'
 
@@ -58,7 +59,7 @@ async function MyBookings({ locale, dict }: { locale: 'kk' | 'ru'; dict: Diction
 
 async function OpenList({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary }) {
   await connection()
-  const opps = await listOpenOpportunities('temirtau', locale)
+  const opps = await listOpenOpportunities('temirtau', locale, { showDemo: await pageSeesDemo() })
   if (!opps.length) return <p className="font-medium">{dict.opps.empty}</p>
   return (
     <ul className="divide-y divide-line border-y border-line">

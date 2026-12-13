@@ -38,7 +38,10 @@ export type OpportunityCard = {
   complaintChannel: string | null
 }
 
-function cardQuery(locale: 'kk' | 'ru') {
+/** Who is looking: test rows only for the team, the jury and test sessions (src/server/viewer.ts). */
+export type Visibility = { showDemo: boolean }
+
+function cardQuery(locale: 'kk' | 'ru', { showDemo }: Visibility) {
   const kk = locale === 'kk'
   return db()`
     select o.id, o.kind::text as kind,
@@ -55,18 +58,18 @@ function cardQuery(locale: 'kk' | 'ru') {
     from opportunities o
     left join orgs g on g.id = o.org_id
     left join mentors m on m.id = o.mentor_id
-    where ${isOpen()}`
+    where ${isOpen()} and (${showDemo} or not o.is_demo)`
 }
 
 /** What a student can book now, soonest first; real before test data on the same day. */
-export async function listOpenOpportunities(placeId: string, locale: 'kk' | 'ru'): Promise<OpportunityCard[]> {
+export async function listOpenOpportunities(placeId: string, locale: 'kk' | 'ru', visibility: Visibility): Promise<OpportunityCard[]> {
   return db()<OpportunityCard[]>`
-    ${cardQuery(locale)} and o.place_id = ${placeId}
+    ${cardQuery(locale, visibility)} and o.place_id = ${placeId}
     order by o.starts_at nulls last, o.is_demo`
 }
 
-/** One invitation; null if it is not (or no longer) open. */
-export async function getOpenOpportunity(id: string, locale: 'kk' | 'ru'): Promise<OpportunityCard | null> {
-  const [row] = await db()<OpportunityCard[]>`${cardQuery(locale)} and o.id = ${id}`
+/** One invitation; null if it is not (or no longer) open, or a test one the viewer may not see. */
+export async function getOpenOpportunity(id: string, locale: 'kk' | 'ru', visibility: Visibility): Promise<OpportunityCard | null> {
+  const [row] = await db()<OpportunityCard[]>`${cardQuery(locale, visibility)} and o.id = ${id}`
   return row ?? null
 }
