@@ -42,4 +42,38 @@ describe('buildLesson', () => {
     expect(lesson.orgs).toEqual([])
     expect(lesson.blocks.find((b) => b.kind === 'orgs')!.steps).toEqual([ru.lesson.blocks.orgs.none])
   })
+
+  it.each([
+    ['ru', ru.lesson],
+    ['kk', kk.lesson],
+  ] as const)('%s: with no open invitation it never promises a booking for everyone and invents nothing', (_, t) => {
+    const cases: LessonOrg[][] = [[], [org({ status: 'pending', openSlots: 4 })], [org({ name: 'Аптека', openSlots: 0 })], [org({ isDemo: true, openSlots: 0 })]]
+    for (const orgs of cases) {
+      const lesson = buildLesson('11', orgs, t)
+      expect(lesson.hasInvites).toBe(false)
+      const text = lesson.blocks.flatMap((b) => [b.title, ...b.steps]).join('\n')
+      expect(text).toContain(t.blocks.intro.goalEmpty)
+      expect(text).not.toContain(t.blocks.intro.goal)
+      expect(text).not.toContain(t.blocks.book.steps[1]!)
+      expect(text).not.toContain(t.blocks.book.steps.at(-1)!)
+      expect(lesson.blocks.find((b) => b.kind === 'book')!.steps).toEqual(t.blocks.book.emptySteps)
+      expect(lesson.blocks.find((b) => b.kind === 'book')!.title).toBe(t.blocks.book.emptyTitle)
+      // Still a full 45 minutes ending in the last block.
+      expect(lesson.blocks.at(-1)!.to).toBe(45)
+    }
+  })
+
+  it('a checked organization without seats is listed, but the plan says there is nothing to book yet', () => {
+    const lesson = buildLesson('10', [org({ name: 'Аптека', openSlots: 0 })], ru.lesson)
+    const orgsBlock = lesson.blocks.find((b) => b.kind === 'orgs')!
+    expect(orgsBlock.steps.at(-1)).toBe(ru.lesson.blocks.orgs.noSeats)
+    expect(orgsBlock.steps.join(' ')).not.toContain(ru.lesson.blocks.orgs.invite)
+  })
+
+  it('with a seat in an open invitation the plan keeps the goal and the booking block', () => {
+    const lesson = buildLesson('9', [org({ openSlots: 1 })], ru.lesson)
+    expect(lesson.hasInvites).toBe(true)
+    expect(lesson.blocks.find((b) => b.kind === 'intro')!.steps.at(-1)).toBe(ru.lesson.blocks.intro.goal)
+    expect(lesson.blocks.find((b) => b.kind === 'book')!.steps).toEqual(ru.lesson.blocks.book.steps)
+  })
 })
