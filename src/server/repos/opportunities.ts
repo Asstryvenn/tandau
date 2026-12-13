@@ -1,5 +1,6 @@
 import 'server-only'
 import { db } from '@/server/db'
+import { isOpen, seatsTaken } from '@/server/repos/fragments'
 
 /**
  * Opportunities a student can actually book now: published, not in the past,
@@ -12,11 +13,7 @@ export async function countOpenOpportunities(placeId: string): Promise<number> {
     from opportunities o
     left join orgs g on g.id = o.org_id
     left join mentors m on m.id = o.mentor_id
-    where o.place_id = ${placeId}
-      and o.status = 'published'
-      and not o.is_demo
-      and (o.starts_at is null or o.starts_at > now())
-      and coalesce(g.verified_status, m.moderation) = 'verified'`
+    where o.place_id = ${placeId} and not o.is_demo and ${isOpen()}`
   return row?.n ?? 0
 }
 
@@ -49,8 +46,7 @@ function cardQuery(locale: 'kk' | 'ru') {
            case when ${kk} then coalesce(o.description_kk, o.description_ru) else o.description_ru end as description,
            o.task_brief as "taskBrief", o.tags, o.starts_at as "startsAt", o.duration_minutes as "durationMinutes",
            o.capacity,
-           o.capacity - (select count(*)::int from bookings b where b.opportunity_id = o.id
-                          and b.status in ('requested', 'time_proposed', 'confirmed')) as "seatsLeft",
+           o.capacity - ${seatsTaken()} as "seatsLeft",
            o.location_text as "locationText", o.group_format as "groupFormat", o.min_age as "minAge", o.is_demo as "isDemo",
            coalesce(g.name, m.first_name) as "hostName",
            coalesce(g.host_first_name, m.first_name) as "hostFirstName",
@@ -59,9 +55,7 @@ function cardQuery(locale: 'kk' | 'ru') {
     from opportunities o
     left join orgs g on g.id = o.org_id
     left join mentors m on m.id = o.mentor_id
-    where o.status = 'published'
-      and coalesce(g.verified_status, m.moderation) = 'verified'
-      and (o.starts_at is null or o.starts_at > now())`
+    where ${isOpen()}`
 }
 
 /** What a student can book now, soonest first; real before test data on the same day. */

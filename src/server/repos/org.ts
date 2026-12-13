@@ -1,5 +1,6 @@
 import 'server-only'
 import { db } from '@/server/db'
+import { seatsTaken } from '@/server/repos/fragments'
 import { HttpError } from '@/server/http'
 import { assertCanTouch, type Actor } from '@/server/auth'
 import { hashSecret, randomToken } from '@/server/crypto'
@@ -138,8 +139,7 @@ export async function listOrgOpportunities(orgId: string, locale: 'kk' | 'ru'): 
   return db()<OrgOpportunityRow[]>`
     select o.id, case when ${kk} then coalesce(o.title_kk, o.title_ru) else o.title_ru end as title,
            o.kind::text as kind, o.status, o.starts_at as "startsAt", o.capacity, o.is_demo as "isDemo",
-           (select count(*)::int from bookings b where b.opportunity_id = o.id
-              and b.status in ('requested', 'time_proposed', 'confirmed')) as taken
+           ${seatsTaken()} as taken
     from opportunities o
     where o.org_id = ${orgId}
     order by o.starts_at desc nulls last`

@@ -1,8 +1,7 @@
 import 'server-only'
 import { db } from '@/server/db'
+import { seatsTaken } from '@/server/repos/fragments'
 import type { PlaceSnapshot, SnapshotCareerStep, SnapshotCost, SnapshotMentor, SnapshotOpportunity, SnapshotOrg } from '@/lib/match/types'
-
-const ACTIVE_BOOKINGS = ['requested', 'time_proposed', 'confirmed']
 
 /** Everything the matching needs about one place, in the student's language. Test rows included and marked. */
 export async function loadPlaceSnapshot(placeId: string, locale: 'kk' | 'ru'): Promise<PlaceSnapshot> {
@@ -14,7 +13,7 @@ export async function loadPlaceSnapshot(placeId: string, locale: 'kk' | 'ru'): P
              case when ${kk} then coalesce(o.title_kk, o.title_ru) else o.title_ru end as title,
              coalesce(g.name, m.first_name) as "hostName",
              o.kind, o.tags, o.starts_at as "startsAt", o.capacity,
-             (select count(*)::int from bookings b where b.opportunity_id = o.id and b.status::text = any(${ACTIVE_BOOKINGS})) as taken,
+             ${seatsTaken()} as taken,
              coalesce(g.verified_status, m.moderation)::text as "hostStatus",
              o.is_demo as "isDemo"
       from opportunities o

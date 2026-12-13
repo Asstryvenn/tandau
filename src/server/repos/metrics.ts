@@ -1,5 +1,6 @@
 import 'server-only'
 import { db } from '@/server/db'
+import { isOpen } from '@/server/repos/fragments'
 import { computeMetrics, type Metrics, type MetricsInput } from '@/lib/metrics/metrics'
 
 export type PlaceMetrics = { real: Metrics; demo: Metrics; computedAt: Date }
@@ -23,9 +24,7 @@ export async function loadPlaceMetrics(placeId: string, now = new Date()): Promi
       from opportunities o
       left join orgs g on g.id = o.org_id
       left join mentors m on m.id = o.mentor_id
-      where o.place_id = ${placeId} and o.status = 'published'
-        and (o.starts_at is null or o.starts_at > now())
-        and coalesce(g.verified_status, m.moderation) = 'verified'
+      where o.place_id = ${placeId} and ${isOpen()}
       group by o.is_demo`,
   ])
   const part = (demo: boolean): Metrics =>
