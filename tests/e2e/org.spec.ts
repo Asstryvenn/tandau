@@ -1,8 +1,9 @@
+import { juryLogin } from './helpers'
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import kk from '../../src/i18n/messages/kk.json' with { type: 'json' }
 
 async function teamWithQuickDemo(request: APIRequestContext) {
-  expect((await request.post('/api/admin/login', { data: { password: 'e2e-demo-pass' } })).status()).toBe(200)
+  expect((await juryLogin(request)).status()).toBe(200)
   const quick = await request.post('/api/admin/demo/quick', { data: {} })
   expect(quick.status()).toBe(201)
   return (await quick.json()) as { orgId: string; opportunityId: string }

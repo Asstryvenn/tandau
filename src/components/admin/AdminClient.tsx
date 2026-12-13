@@ -11,7 +11,7 @@ import { TextField } from '@/components/ui/TextField'
 type Errors = Dictionary['errors']
 
 /** JSON request to the admin API; refreshes the server-rendered lists on success. */
-function useApi(errors: Errors) {
+export function useApi(errors: Errors) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -170,9 +170,9 @@ export function OppStatusSelect({ id, status, errors }: { id: string; status: st
   )
 }
 
-const field = 'block min-h-11 w-full rounded-xl border border-line bg-surface px-3'
+export const field = 'block min-h-11 w-full rounded-xl border border-line bg-surface px-3'
 
-function Input({ label, name, ...rest }: { label: string; name: string } & React.ComponentProps<'input'>) {
+export function Input({ label, name, ...rest }: { label: string; name: string } & React.ComponentProps<'input'>) {
   return (
     <label className="block space-y-1 text-sm font-semibold">
       <span>{label}</span>
@@ -181,7 +181,7 @@ function Input({ label, name, ...rest }: { label: string; name: string } & React
   )
 }
 
-function Select({ label, name, options, ...rest }: { label: string; name: string; options: readonly (readonly [string, string])[] } & React.ComponentProps<'select'>) {
+export function Select({ label, name, options, ...rest }: { label: string; name: string; options: readonly (readonly [string, string])[] } & React.ComponentProps<'select'>) {
   return (
     <label className="block space-y-1 text-sm font-semibold">
       <span>{label}</span>
@@ -212,8 +212,8 @@ function Checks({ legend, name, options }: { legend: string; name: string; optio
   )
 }
 
-const opt = (o: Record<string, string>) => Object.entries(o) as [string, string][]
-const clean = (v: FormDataEntryValue | null) => {
+export const opt = (o: Record<string, string>) => Object.entries(o) as [string, string][]
+export const clean = (v: FormDataEntryValue | null) => {
   const s = typeof v === 'string' ? v.trim() : ''
   return s === '' ? undefined : s
 }

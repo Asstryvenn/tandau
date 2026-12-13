@@ -1,8 +1,9 @@
+import { juryLogin } from './helpers'
 import { expect, test } from '@playwright/test'
 
 test('conditions → result: demo invitations show up as evidence and "today", with the test-data badge', async ({ page }) => {
   // Own test data (other specs may have reset the demo): jury login + quick demo, a creative invitation.
-  expect((await page.request.post('/api/admin/login', { data: { password: 'e2e-demo-pass' } })).status()).toBe(200)
+  expect((await juryLogin(page.request)).status()).toBe(200)
   expect((await page.request.post('/api/admin/demo/quick', { data: {} })).status()).toBe(201)
   // Same cookie jar as the page: an anonymous session made through the API.
   const res = await page.request.post('/api/sessions', { data: { lang: 'ru', gradeBand: '10', interests: ['creative'], baselineContacts: 0 } })

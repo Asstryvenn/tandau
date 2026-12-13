@@ -1,9 +1,10 @@
+import { juryLogin } from './helpers'
 import { expect, test } from '@playwright/test'
 import kk from '../../src/i18n/messages/kk.json' with { type: 'json' }
 
 test('a held meeting becomes a contact: employer marks it, both sides leave feedback, the report counts it as test data', async ({ page, browser }) => {
   const team = await (await browser.newContext()).newPage()
-  expect((await team.request.post('/api/admin/login', { data: { password: 'e2e-demo-pass' } })).status()).toBe(200)
+  expect((await juryLogin(team.request)).status()).toBe(200)
   const { orgId } = await (await team.request.post('/api/admin/demo/quick', { data: {} })).json()
   // No fixed date ("by arrangement"): the host can mark it held right after confirming.
   const created = await team.request.post('/api/admin/opportunities', {

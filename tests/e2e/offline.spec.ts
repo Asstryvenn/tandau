@@ -1,3 +1,4 @@
+import { juryLogin } from './helpers'
 import { expect, test, type Page } from '@playwright/test'
 
 /** The service worker takes over after the first load; later loads go through it. */
@@ -9,7 +10,7 @@ async function waitForWorker(page: Page) {
 }
 
 test('a page seen before opens without network; an unseen one shows the offline page', async ({ page, context }) => {
-  await page.request.post('/api/admin/login', { data: { password: 'e2e-demo-pass' } })
+  await juryLogin(page.request)
   await page.request.post('/api/admin/demo/quick', { data: {} })
   await page.goto('/ru')
   await waitForWorker(page)
@@ -34,7 +35,7 @@ test('a page seen before opens without network; an unseen one shows the offline 
 })
 
 test('a booking made without network is kept on the phone and sent when the network is back', async ({ page, context }) => {
-  await page.request.post('/api/admin/login', { data: { password: 'e2e-demo-pass' } })
+  await juryLogin(page.request)
   // Fresh demo invitations: earlier tests on this server may have taken the seats.
   await page.request.post('/api/admin/demo/reset', { data: {} })
   await page.request.post('/api/admin/demo/quick', { data: {} })

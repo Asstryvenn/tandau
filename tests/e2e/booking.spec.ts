@@ -1,7 +1,8 @@
+import { juryLogin } from './helpers'
 import { expect, test } from '@playwright/test'
 
 test('student books from the list, a parent opens the link and acknowledges, the student sees it, then cancels', async ({ page, browser }) => {
-  expect((await page.request.post('/api/admin/login', { data: { password: 'e2e-demo-pass' } })).status()).toBe(200)
+  expect((await juryLogin(page.request)).status()).toBe(200)
   expect((await page.request.post('/api/admin/demo/quick', { data: {} })).status()).toBe(201)
   await page.request.post('/api/sessions', { data: { lang: 'ru', gradeBand: '11', interests: ['creative'], baselineContacts: 1 } })
 
@@ -43,7 +44,7 @@ test('a made-up parent link explains what to do', async ({ page }) => {
 })
 
 test('invitation page fits 360px in Kazakh', async ({ page }) => {
-  await page.request.post('/api/admin/login', { data: { password: 'e2e-demo-pass' } })
+  await juryLogin(page.request)
   await page.request.post('/api/admin/demo/quick', { data: {} })
   await page.setViewportSize({ width: 360, height: 760 })
   await page.goto('/kk/opportunities')

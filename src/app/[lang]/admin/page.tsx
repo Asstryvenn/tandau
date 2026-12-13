@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
 import { getStaffRole, type StaffRole } from '@/server/auth'
 import { listOpportunities, listOrgs } from '@/server/repos/admin'
@@ -60,6 +61,11 @@ async function Dashboard({ role, locale, dict }: { role: StaffRole; locale: stri
         <p className="font-semibold">{role === 'admin' ? 'Вы вошли как администратор.' : 'Демо-вход для жюри.'}</p>
         <LogoutButton errors={dict.errors} />
       </div>
+      <p>
+        <Link className="font-semibold underline underline-offset-2" href={`/${locale}/admin/research`}>
+          Журнал доказательств: интервью, гипотезы, тесты, опрос →
+        </Link>
+      </p>
       {role === 'demo' ? (
         <Notice>Вам видны только тестовые организации и приглашения. Всё, что вы создадите, тоже будет тестовым и удалится кнопкой «Сбросить».</Notice>
       ) : null}

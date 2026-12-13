@@ -62,6 +62,9 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
             <Link className="underline underline-offset-2" href={`/${locale}/me`}>
               {dict.footer.me}
             </Link>
+            <Link className="underline underline-offset-2" href={`/${locale}/survey`}>
+              {dict.footer.survey}
+            </Link>
           </nav>
           <p>{dict.footer.demoNote}</p>
         </footer>
