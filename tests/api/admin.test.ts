@@ -140,3 +140,25 @@ describe('admin actions', () => {
     expect(n).toBe(1)
   })
 })
+
+describe('the public demo password cannot flood the database', () => {
+  beforeEach(resetDb)
+
+  it('demo writes from one address stop at the hourly limit; reads and the admin are not limited', async () => {
+    const demo = await loginAs('demo-pass')
+    const admin = await loginAs('correct horse battery staple')
+    const fixed = (cookie: string, method = 'PATCH') =>
+      new NextRequest(`${B}/orgs/x`, {
+        method,
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.18.0.1', cookie },
+        body: method === 'GET' ? undefined : JSON.stringify({ name: 'Демо' }),
+      })
+    // Not a uuid: each call stops at 404 right after the role check, so only the limit is measured.
+    for (let i = 0; i < 200; i++) expect((await patchOrg(fixed(demo), params('x'))).status).toBe(404)
+    const over = await patchOrg(fixed(demo), params('x'))
+    expect(over.status).toBe(429)
+    expect((await over.json()).error.code).toBe('rate_limited')
+    expect((await listOrgs(fixed(demo, 'GET'))).status).toBe(200)
+    expect((await patchOrg(fixed(admin), params('x'))).status).toBe(404)
+  })
+})

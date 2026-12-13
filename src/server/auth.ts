@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { cookies } from 'next/headers'
 import { connection, type NextRequest, type NextResponse } from 'next/server'
 import { HttpError } from '@/server/http'
+import { clientKey, rateLimit } from '@/server/rate-limit'
 import { verifyPassword } from '@/lib/password'
 
 export { hashPassword } from '@/lib/password'
@@ -61,10 +62,19 @@ export function clearStaffCookie(response: NextResponse): void {
   response.cookies.set(STAFF_COOKIE, '', { httpOnly: true, secure: true, sameSite: 'strict', path: '/', maxAge: 0 })
 }
 
+/** The demo password is public (README): its writes are limited per address, so nobody can flood the database with test rows. */
+const DEMO_WRITES_PER_HOUR = 200
+
 /** The caller's role or 401/403. Staff cookie first; an employer cookie only where 'org' is allowed. */
 export async function requireActor(request: NextRequest, allowed: Actor['role'][]): Promise<Actor> {
   const role = readStaffToken(request.cookies.get(STAFF_COOKIE)?.value)
-  if (role && allowed.includes(role)) return { role }
+  if (role && allowed.includes(role)) {
+    const writes = request.method !== 'GET' && request.method !== 'HEAD'
+    if (role === 'demo' && writes && !(await rateLimit(`demo:write:${clientKey(request)}`, DEMO_WRITES_PER_HOUR, 3600))) {
+      throw new HttpError(429, 'rate_limited')
+    }
+    return { role }
+  }
   if (allowed.includes('org')) {
     const orgId = readOrgToken(request.cookies.get(ORG_COOKIE)?.value)
     if (orgId) return { role: 'org', orgId }

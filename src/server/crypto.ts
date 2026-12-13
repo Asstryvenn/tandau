@@ -1,5 +1,5 @@
 import 'server-only'
-import { createHash, createHmac, randomBytes, randomInt } from 'node:crypto'
+import { createHmac, randomBytes, randomInt } from 'node:crypto'
 
 /** 32 random bytes, URL-safe: the secret kept in the student's cookie. */
 export function randomToken(): string {
@@ -20,9 +20,13 @@ export function hashSecret(value: string): string {
   return createHmac('sha256', secret()).update(value).digest('hex')
 }
 
-/** Short one-way hash of an IP for rate limits; the IP itself is never stored. */
+/**
+ * Short one-way hash of an IP for rate limits; the IP itself is never stored. Keyed (HMAC), so
+ * the 2^32 IPv4 addresses cannot simply be tried one by one; without IP_HASH_SALT the key is SESSION_SECRET.
+ */
 export function hashIp(ip: string): string {
-  return createHash('sha256').update(`${process.env.IP_HASH_SALT ?? ''}:${ip}`).digest('hex').slice(0, 32)
+  const key = process.env.IP_HASH_SALT || secret()
+  return createHmac('sha256', `ip:${key}`).update(ip).digest('hex').slice(0, 32)
 }
 
 // No 0/O and 1/I: the code is read from a screenshot or a notebook and typed by hand.
