@@ -125,14 +125,16 @@ export async function getParentView(token: string, locale: 'kk' | 'ru'): Promise
 }
 
 /** "I know about it": set once, a second press changes nothing. */
-export async function ackParent(token: string): Promise<'ok' | 'expired' | null> {
+export async function ackParent(token: string): Promise<{ bookingId: string; first: boolean } | 'expired' | null> {
   if (!token || token.length > 100) return null
-  const [r] = await db()<{ expired: boolean }[]>`
-    select parent_token_expires_at < now() as expired from bookings where parent_token_hash = ${hashSecret(token)}`
+  const [r] = await db()<{ id: string; expired: boolean; acked: boolean }[]>`
+    select id, parent_token_expires_at < now() as expired, parent_ack_at is not null as acked
+    from bookings where parent_token_hash = ${hashSecret(token)}`
   if (!r) return null
   if (r.expired) return 'expired'
-  await db()`
-    update bookings set parent_ack_at = coalesce(parent_ack_at, now()), updated_at = now()
-    where parent_token_hash = ${hashSecret(token)}`
-  return 'ok'
+  // Only the first "I know" changes the row (and tells the host); pressing again is harmless.
+  const rows = await db()`
+    update bookings set parent_ack_at = now(), updated_at = now()
+    where id = ${r.id} and parent_ack_at is null returning id`
+  return { bookingId: r.id, first: rows.length > 0 }
 }

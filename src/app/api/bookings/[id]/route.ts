@@ -4,6 +4,7 @@ import { handle, HttpError, readJson } from '@/server/http'
 import { getSessionFromRequest } from '@/server/session'
 import { getStudentBooking, studentAction } from '@/server/repos/bookings'
 import { bookingActionSchema } from '@/lib/validation/booking'
+import { notifyLater } from '@/server/telegram'
 
 type Ctx = { params: Promise<{ id: string }> }
 
@@ -26,5 +27,7 @@ export const GET = handle(async (request: NextRequest, ctx: Ctx) => {
 export const PATCH = handle(async (request: NextRequest, ctx: Ctx) => {
   const { session, id } = await own(request, ctx)
   const { action } = await readJson(request, bookingActionSchema)
-  return NextResponse.json({ status: await studentAction(session.id, id, action) })
+  const status = await studentAction(session.id, id, action)
+  notifyLater({ type: action === 'cancel' ? 'booking_cancelled' : 'time_accepted', bookingId: id }, new URL(request.url).origin)
+  return NextResponse.json({ status })
 })

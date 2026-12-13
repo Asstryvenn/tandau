@@ -13,7 +13,7 @@ const STAFF_TTL_SEC = 12 * 3600
 export type StaffRole = 'admin' | 'demo'
 export type Actor = { role: StaffRole } | { role: 'org'; orgId: string }
 
-function sameText(a: string, b: string): boolean {
+export function sameText(a: string, b: string): boolean {
   const x = Buffer.from(a)
   const y = Buffer.from(b)
   return x.length === y.length && timingSafeEqual(x, y)

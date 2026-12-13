@@ -332,3 +332,57 @@ export function NewOpportunityForm({ locale, allowedKinds, t }: { locale: 'kk' |
   )
 }
 
+
+type TgT = Pick<Dictionary, 'orgTelegram' | 'errors'>
+
+/** Link or unlink the host's Telegram. The bot link opens Telegram; coming back refreshes the status. */
+export function OrgTelegram({ linked, configured, locale, t }: { linked: boolean; configured: boolean; locale: 'kk' | 'ru'; t: TgT }) {
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [url, setUrl] = useState<string | null>(null)
+  const tt = t.orgTelegram
+
+  async function connect() {
+    setBusy(true)
+    setError(null)
+    const { data, error } = await send('/api/org/telegram', 'POST', { lang: locale }, t.errors)
+    setBusy(false)
+    if (!data) return setError(error)
+    setUrl(data.url)
+    window.addEventListener('focus', () => router.refresh(), { once: true })
+    window.location.assign(data.url)
+  }
+  async function disconnect() {
+    setBusy(true)
+    const { error } = await send('/api/org/telegram', 'DELETE', {}, t.errors)
+    setBusy(false)
+    if (error) return setError(error)
+    router.refresh()
+  }
+
+  if (!configured) return <p className="text-muted" data-testid="org-telegram">{tt.notConfigured}</p>
+  return (
+    <div className="space-y-3" data-testid="org-telegram" data-linked={linked ? 'yes' : 'no'}>
+      <p>{linked ? tt.on : tt.off}</p>
+      {error ? <Notice tone="error">{error}</Notice> : null}
+      {linked ? (
+        <Button variant="secondary" loading={busy} onClick={disconnect}>
+          {tt.disconnect}
+        </Button>
+      ) : (
+        <>
+          <Button loading={busy} onClick={connect}>
+            {tt.connect}
+          </Button>
+          <p className="text-sm text-muted">{tt.connectHint}</p>
+          {url ? (
+            <a className="font-semibold underline underline-offset-2" href={url} data-testid="org-telegram-link">
+              t.me
+            </a>
+          ) : null}
+        </>
+      )}
+    </div>
+  )
+}

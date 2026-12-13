@@ -11,7 +11,8 @@ import { Card } from '@/components/ui/Card'
 import { DataBadge } from '@/components/ui/DataBadge'
 import { Notice } from '@/components/ui/Notice'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { OrgBookingActions, OrgLogout, SlotStatusButton } from '@/components/org/OrgClient'
+import { OrgBookingActions, OrgLogout, OrgTelegram, SlotStatusButton } from '@/components/org/OrgClient'
+import { botConfigured } from '@/server/telegram'
 import { OrgReinvite } from '@/components/features/FeedbackClient'
 
 export const metadata = { robots: { index: false } }
@@ -74,6 +75,11 @@ async function Cabinet({ locale, dict, created }: { locale: 'kk' | 'ru'; dict: D
             </div>
           )
         })}
+      </section>
+
+      <section className="space-y-3" aria-labelledby="org-telegram">
+        <h2 id="org-telegram" className="text-2xl font-bold">{dict.orgTelegram.title}</h2>
+        <OrgTelegram linked={org.telegramLinked} configured={botConfigured()} locale={locale} t={{ orgTelegram: dict.orgTelegram, errors: dict.errors }} />
       </section>
 
       <section className="space-y-4" aria-labelledby="org-slots">

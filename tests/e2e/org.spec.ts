@@ -29,6 +29,8 @@ test('a student books, the team sends a sign-in link, the employer confirms, the
   await expect(employer.getByRole('heading', { name: 'Вход в кабинет: Демо: фотостудия' })).toBeVisible()
   await employer.getByRole('button', { name: 'Войти в кабинет' }).click()
   await expect(employer.getByTestId('org-name')).toHaveText('Демо: фотостудия')
+  // No bot token in this run: the cabinet says so instead of showing a button that cannot work.
+  await expect(employer.getByTestId('org-telegram')).toHaveText('Telegram-бот на этом сайте пока не подключён. Заявки видны здесь, в кабинете.')
   const card = employer.getByTestId('org-booking').filter({ hasText: 'Дана, 11 класс' })
   await expect(card).toHaveAttribute('data-status', 'requested')
   await expect(card.getByTestId('org-parent')).toHaveText('Родитель в курсе: пока нет')
