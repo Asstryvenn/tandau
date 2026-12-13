@@ -6,7 +6,7 @@ import { POST as book } from '@/app/api/bookings/route'
 import { PATCH as orgPatch } from '@/app/api/org/bookings/[id]/route'
 import { POST as feedback } from '@/app/api/feedback/route'
 import { GET as metrics } from '@/app/api/metrics/route'
-import { orgToken, STAFF_COOKIE, staffToken } from '@/server/auth'
+import { orgToken } from '@/server/auth'
 import { db } from '@/server/db'
 import { resetDb } from '../helpers/db'
 import { makeOpportunity, makeOrg } from '../helpers/factories'
@@ -27,9 +27,7 @@ async function heldMeeting({ isDemo = false } = {}) {
   const org = await makeOrg({ isDemo })
   const opp = await makeOpportunity({ orgId: org, startsAt: new Date(Date.now() + 3 * 864e5), isDemo })
   const cookie = await student(1)
-  // A test invitation can only be booked from a browser signed in as team or jury.
-  const bookingCookie = isDemo ? `${cookie}; ${STAFF_COOKIE}=${staffToken('demo')}` : cookie
-  const { bookingId } = await (await book(req(`${B}/bookings`, { body: { opportunityId: opp, idempotencyKey: randomUUID() }, cookie: bookingCookie }))).json()
+  const { bookingId } = await (await book(req(`${B}/bookings`, { body: { opportunityId: opp, idempotencyKey: randomUUID() }, cookie }))).json()
   const act = (action: string) => orgPatch(req(`${B}/org/bookings/${bookingId}`, { method: 'PATCH', body: { action }, cookie: asOrg(org) }), { params: Promise.resolve({ id: bookingId }) })
   return { org, cookie, bookingId: bookingId as string, act }
 }

@@ -26,11 +26,11 @@ describe('seats are counted the same everywhere', () => {
     const opp = await makeOpportunity({ orgId: org, capacity: 4, startsAt: new Date(Date.now() + 86_400_000) })
     for (const status of BOOKING_STATUSES) await bookingWith(opp, status)
 
-    expect((await getOpenOpportunity(opp, 'ru', false))!.seatsLeft).toBe(1)
-    expect((await listOpenOpportunities('temirtau', 'ru', false))[0]!.seatsLeft).toBe(1)
+    expect((await getOpenOpportunity(opp, 'ru'))!.seatsLeft).toBe(1)
+    expect((await listOpenOpportunities('temirtau', 'ru'))[0]!.seatsLeft).toBe(1)
     expect((await listOrgOpportunities(org, 'ru'))[0]!.taken).toBe(3)
-    expect((await listTeenOrgs('temirtau', false))[0]!.openSlots).toBe(1)
-    expect((await loadPlaceSnapshot('temirtau', 'ru', false)).opportunities[0]!.taken).toBe(3)
+    expect((await listTeenOrgs('temirtau'))[0]!.openSlots).toBe(1)
+    expect((await loadPlaceSnapshot('temirtau', 'ru')).opportunities[0]!.taken).toBe(3)
 
     const book = async () => {
       const [s] = await db()<{ id: string }[]>`
@@ -42,7 +42,7 @@ describe('seats are counted the same everywhere', () => {
     }
     expect(await book()).toBe('ok')
     expect(await book()).toBe('capacity_full')
-    expect((await getOpenOpportunity(opp, 'ru', false))!.seatsLeft).toBe(0)
+    expect((await getOpenOpportunity(opp, 'ru'))!.seatsLeft).toBe(0)
   })
 
   it('"open" means the same in the counter, the list and the report: published, ahead, verified host', async () => {
@@ -56,8 +56,8 @@ describe('seats are counted the same everywhere', () => {
     await makeOpportunity({ orgId: pending, startsAt: ahead })
 
     expect(await countOpenOpportunities('temirtau')).toBe(2)
-    expect((await listOpenOpportunities('temirtau', 'ru', false)).map((o) => o.id)).toContain(open)
-    expect(await listOpenOpportunities('temirtau', 'ru', false)).toHaveLength(2)
+    expect((await listOpenOpportunities('temirtau', 'ru')).map((o) => o.id)).toContain(open)
+    expect(await listOpenOpportunities('temirtau', 'ru')).toHaveLength(2)
     expect((await loadPlaceMetrics('temirtau')).real.openOpportunities).toBe(2)
   })
 })

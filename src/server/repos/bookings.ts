@@ -20,16 +20,7 @@ export async function createBooking(
   sessionId: string,
   opportunityId: string,
   { idempotencyKey, nickname }: { idempotencyKey: string; nickname?: string },
-  demo: boolean,
 ): Promise<{ bookingId: string; parentToken: string | null }> {
-  if (!demo) {
-    // Test invitations are invisible to a browser without the team/jury sign-in; booking one by id is refused the same way.
-    const [o] = await db()<{ is_demo: boolean }[]>`
-      select (op.is_demo or coalesce(g.is_demo, m.is_demo, false)) as is_demo
-      from opportunities op left join orgs g on g.id = op.org_id left join mentors m on m.id = op.mentor_id
-      where op.id = ${opportunityId}`
-    if (o?.is_demo) throw new HttpError(404, 'not_found')
-  }
   const parent = newParentToken()
   const [row] = await db()<{ booking_id: string | null; error: string | null }[]>`
     select * from book_opportunity(${opportunityId}, ${sessionId}, ${idempotencyKey}, ${nickname ?? null}, ${parent.hash}, ${parent.expires})`

@@ -3,7 +3,6 @@ import { connection } from 'next/server'
 import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
 import { fill } from '@/i18n/format'
 import { getCurrentSession } from '@/server/session'
-import { canSeeDemo } from '@/server/auth'
 import { loadCalcData } from '@/server/repos/calc'
 import { ASSUMPTIONS, calcStayOrGo, COST_ITEMS, INDUSTRIES, INTEREST_INDUSTRY, type Industry, type PlaceCalcData, type Range, type Side } from '@/lib/calc/calc'
 import { HOME_PLACE } from '@/lib/calc/places'
@@ -51,8 +50,7 @@ async function Calc({ query, locale, dict }: { query: Query; locale: 'kk' | 'ru'
     industry = (session?.interests[0] && INTEREST_INDUSTRY[session.interests[0]]) || 'all'
   }
   const family = one(q.family) === '1'
-  const demo = await canSeeDemo()
-  const [home, there] = await Promise.all([loadCalcData(HOME_PLACE, industry, locale, demo), loadCalcData(away, industry, locale, demo)])
+  const [home, there] = await Promise.all([loadCalcData(HOME_PLACE, industry, locale), loadCalcData(away, industry, locale)])
   const result = calcStayOrGo({ home, away: there, livesWithFamily: family })
   const c = dict.calc
 

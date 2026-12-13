@@ -1,6 +1,6 @@
 import 'server-only'
 import { db } from '@/server/db'
-import { isOpen, seatsTaken, visible } from '@/server/repos/fragments'
+import { isOpen, seatsTaken } from '@/server/repos/fragments'
 
 /**
  * Opportunities a student can actually book now: published, not in the past,
@@ -38,7 +38,7 @@ export type OpportunityCard = {
   complaintChannel: string | null
 }
 
-function cardQuery(locale: 'kk' | 'ru', demo: boolean) {
+function cardQuery(locale: 'kk' | 'ru') {
   const kk = locale === 'kk'
   return db()`
     select o.id, o.kind::text as kind,
@@ -55,18 +55,18 @@ function cardQuery(locale: 'kk' | 'ru', demo: boolean) {
     from opportunities o
     left join orgs g on g.id = o.org_id
     left join mentors m on m.id = o.mentor_id
-    where ${isOpen()} and ${visible(demo)}`
+    where ${isOpen()}`
 }
 
 /** What a student can book now, soonest first; real before test data on the same day. */
-export async function listOpenOpportunities(placeId: string, locale: 'kk' | 'ru', demo: boolean): Promise<OpportunityCard[]> {
+export async function listOpenOpportunities(placeId: string, locale: 'kk' | 'ru'): Promise<OpportunityCard[]> {
   return db()<OpportunityCard[]>`
-    ${cardQuery(locale, demo)} and o.place_id = ${placeId}
+    ${cardQuery(locale)} and o.place_id = ${placeId}
     order by o.starts_at nulls last, o.is_demo`
 }
 
 /** One invitation; null if it is not (or no longer) open. */
-export async function getOpenOpportunity(id: string, locale: 'kk' | 'ru', demo: boolean): Promise<OpportunityCard | null> {
-  const [row] = await db()<OpportunityCard[]>`${cardQuery(locale, demo)} and o.id = ${id}`
+export async function getOpenOpportunity(id: string, locale: 'kk' | 'ru'): Promise<OpportunityCard | null> {
+  const [row] = await db()<OpportunityCard[]>`${cardQuery(locale)} and o.id = ${id}`
   return row ?? null
 }

@@ -5,7 +5,6 @@ import { fill } from '@/i18n/format'
 import { listCareerPaths, listWages, type CareerPath, type WageStat } from '@/server/repos/calc'
 import { INDUSTRIES } from '@/lib/calc/calc'
 import { HOME_PLACE } from '@/lib/calc/places'
-import { canSeeDemo } from '@/server/auth'
 import { LinkButton } from '@/components/ui/Button'
 import { DataBadge } from '@/components/ui/DataBadge'
 import { Skeleton } from '@/components/ui/Skeleton'
@@ -42,7 +41,7 @@ export default async function LadderPage() {
 
 async function Ladder({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary }) {
   await connection()
-  const [paths, wages] = await Promise.all([listCareerPaths(HOME_PLACE, locale, { includeDemo: await canSeeDemo() }), listWages(HOME_PLACE)])
+  const [paths, wages] = await Promise.all([listCareerPaths(HOME_PLACE, locale), listWages(HOME_PLACE)])
   return (
     <div className="space-y-10">
       <section aria-labelledby="paths" className="space-y-4">
