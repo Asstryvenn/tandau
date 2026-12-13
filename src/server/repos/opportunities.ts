@@ -1,6 +1,7 @@
 import 'server-only'
 import { db } from '@/server/db'
 import { HOME_PLACE } from '@/lib/calc/places'
+import { invitationUnavailability, rankRelatedInvitations } from '@/lib/related-invitations'
 import { pickLessonInvitations } from '@/lib/lesson'
 
 /**
@@ -43,10 +44,11 @@ export type OpportunityCard = {
   complaintChannel: string | null
 }
 
-function cardQuery(locale: 'kk' | 'ru') {
+function cardQuery(locale: 'kk' | 'ru', includePast = false) {
   const kk = locale === 'kk'
   return db()`
     select o.id, o.kind::text as kind,
+           ${includePast ? db()`o.status, o.place_id as "placeId",` : db()``}
            case when ${kk} then coalesce(o.title_kk, o.title_ru) else o.title_ru end as title,
            case when ${kk} then coalesce(o.description_kk, o.description_ru) else o.description_ru end as description,
            o.task_brief as "taskBrief", o.tags, o.starts_at as "startsAt", o.duration_minutes as "durationMinutes",
@@ -61,9 +63,9 @@ function cardQuery(locale: 'kk' | 'ru') {
     from opportunities o
     left join orgs g on g.id = o.org_id
     left join mentors m on m.id = o.mentor_id
-    where o.status = 'published'
-      and coalesce(g.verified_status, m.moderation) = 'verified'
-      and (o.starts_at is null or o.starts_at > now())`
+    where coalesce(g.verified_status, m.moderation) = 'verified'
+      and (${includePast} or (o.starts_at is null or o.starts_at > now()))
+      and (o.status = 'published' or (${includePast} and o.status = 'closed'))`
 }
 
 /** What a student can book now, soonest first; real before test data on the same day. */
@@ -86,4 +88,18 @@ export async function listLessonInvitations(locale: 'kk' | 'ru') {
 export async function getOpenOpportunity(id: string, locale: 'kk' | 'ru'): Promise<OpportunityCard | null> {
   const [row] = await db()<OpportunityCard[]>`${cardQuery(locale)} and o.id = ${id}`
   return row ?? null
+}
+
+export async function getInvitationAvailability(id: string, locale: 'kk' | 'ru') {
+  const [row] = await db()<(OpportunityCard & { status: string; placeId: string })[]>`
+    ${cardQuery(locale, true)} and o.id = ${id}`
+  if (!row) return null
+  const { status, placeId, ...invitation } = row
+  const reason = invitationUnavailability({ ...invitation, status }, Date.now())
+  if (!reason) return { opportunity: invitation, reason: null, alternatives: [] }
+  const alternatives = rankRelatedInvitations(await listOpenOpportunities(placeId, locale), invitation, {
+    exclude: new Set([id]),
+    includeDemo: invitation.isDemo,
+  }).map(({ id, title, hostName, startsAt, seatsLeft, isDemo }) => ({ id, title, hostName, startsAt, seatsLeft, isDemo }))
+  return { opportunity: null, reason, alternatives }
 }

@@ -42,3 +42,27 @@ test('teacher QR leads back to the same invitation after anonymous onboarding at
     }
   }
 })
+
+test('a stale demo invitation offers a similar bookable visit in Kazakh at 360px', async ({ page }) => {
+  const { juryLogin } = await import('./helpers')
+  expect((await juryLogin(page.request)).status()).toBe(200)
+  const demo = await page.request.post('/api/admin/demo/quick', { data: {} })
+  expect(demo.status()).toBe(201)
+  const { orgId } = await demo.json()
+  async function makeSlot(status: 'closed' | 'published') {
+    const created = await page.request.post('/api/admin/opportunities', { data: {
+      orgId, kind: 'mentor_call', titleRu: 'QA: встреча', tags: ['law'], durationMinutes: 30, capacity: 3, groupFormat: 'group',
+    } })
+    expect(created.status()).toBe(201)
+    const { id } = await created.json()
+    expect((await page.request.patch(`/api/admin/opportunities/${id}`, { data: { status } })).status()).toBe(200)
+    return id as string
+  }
+  const old = await makeSlot('closed')
+  const replacement = await makeSlot('published')
+  await page.goto(`/kk/o/${old}`)
+  await expect(page.getByText('Бұл шақыру жабылды.', { exact: true })).toBeVisible()
+  const options = page.getByTestId('invitation-alternatives')
+  await expect(options.locator(`a[href="/kk/o/${replacement}"]`)).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+})

@@ -1,15 +1,16 @@
 import { Suspense } from 'react'
 import { connection } from 'next/server'
-import { z } from 'zod'
+import { opportunityId } from '@/lib/validation/opportunity'
 import { getDictionary, getLocale, type Dictionary } from '@/i18n/dictionaries'
 import { fill } from '@/i18n/format'
-import { getOpenOpportunity } from '@/server/repos/opportunities'
+import { getInvitationAvailability } from '@/server/repos/opportunities'
 import { getCurrentSession } from '@/server/session'
 import { LinkButton } from '@/components/ui/Button'
 import { DataBadge } from '@/components/ui/DataBadge'
 import { Pass } from '@/components/ui/Pass'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { NeedSession } from '@/components/features/NeedSession'
+import { SuggestedInvitations } from '@/components/features/SuggestedInvitations'
 import { OpportunityFacts } from '@/components/features/OpportunityFacts'
 import { BookForm, ComplaintForm } from '@/components/features/BookingClient'
 
@@ -25,12 +26,19 @@ export default async function OpportunityPage({ params }: PageProps<'/[lang]/o/[
 
 async function Opportunity({ id, locale, dict }: { id: Promise<string>; locale: 'kk' | 'ru'; dict: Dictionary }) {
   await connection()
-  const oppId = await id
-  const opp = z.uuid().safeParse(oppId).success ? await getOpenOpportunity(oppId, locale) : null
-  if (!opp || opp.seatsLeft <= 0)
+  const oppId = opportunityId(await id)
+  const view = oppId ? await getInvitationAvailability(oppId, locale) : null
+  const opp = view?.opportunity
+  if (!opp)
     return (
       <div className="space-y-4">
-        <p className="text-lg font-semibold">{dict.opp.notOpen}</p>
+        <p className="text-lg font-semibold">{view?.reason ? dict.opp.unavailableReason[view.reason] : dict.opp.notOpen}</p>
+        {view?.alternatives.length ? (
+          <section className="space-y-2" data-testid="invitation-alternatives">
+            <h2 className="text-title">{dict.opp.alternatives}</h2>
+            <SuggestedInvitations invitations={view.alternatives} locale={locale} dict={dict} />
+          </section>
+        ) : view?.reason ? <p>{dict.opp.noAlternatives}</p> : null}
         <LinkButton href={`/${locale}/opportunities`}>{dict.booking.back}</LinkButton>
       </div>
     )
