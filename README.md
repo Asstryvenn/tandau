@@ -91,7 +91,7 @@ npm run test:e2e
 npm run build && npm run typecheck && npx eslint src tests
 ```
 
-`npm test` — 178 тестов (логика, API, SQL на PGlite), `npm run test:e2e` — 31 сценарий в Chromium на экране Pixel 5. Одновременные записи проверяет `npm run test:race` на настоящем PostgreSQL (`RACE_DB_URL=postgres://…`, скрипт создаёт и удаляет временную базу).
+`npm test` — 179 тестов (логика, API, SQL на PGlite), `npm run test:e2e` — 31 сценарий в Chromium на экране Pixel 5. Одновременные записи проверяет `npm run test:race` на настоящем PostgreSQL (`RACE_DB_URL=postgres://…`, скрипт создаёт и удаляет временную базу).
 
 **Переменные окружения** — [.env.example](.env.example) (без значений). Для Production они заданы в Vercel.
 
