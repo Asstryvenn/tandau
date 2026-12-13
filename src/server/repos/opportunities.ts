@@ -1,5 +1,7 @@
 import 'server-only'
 import { db } from '@/server/db'
+import { HOME_PLACE } from '@/lib/calc/places'
+import { pickLessonInvitations } from '@/lib/lesson'
 
 /**
  * Opportunities a student can actually book now: published, not in the past,
@@ -69,6 +71,15 @@ export async function listOpenOpportunities(placeId: string, locale: 'kk' | 'ru'
   return db()<OpportunityCard[]>`
     ${cardQuery(locale)} and o.place_id = ${placeId}
     order by o.starts_at nulls last, o.is_demo`
+}
+
+export async function listLessonInvitations(locale: 'kk' | 'ru') {
+  const rows = await db()<OpportunityCard[]>`
+    ${cardQuery(locale)} and o.place_id = ${HOME_PLACE} and g.accepts_teens
+      and not g.is_demo and not o.is_demo and o.group_format = 'group' and o.starts_at is not null
+    order by o.starts_at, o.id`
+  return pickLessonInvitations(rows).map(({ id, title, hostName, startsAt, seatsLeft, minAge }) =>
+    ({ id, title, hostName, startsAt, seatsLeft, minAge }))
 }
 
 /** One invitation; null if it is not (or no longer) open. */

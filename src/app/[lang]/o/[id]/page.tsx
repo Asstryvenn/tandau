@@ -62,7 +62,7 @@ async function Opportunity({ id, locale, dict }: { id: Promise<string>; locale: 
         {session ? (
           <BookForm opportunityId={opp.id} title={opp.title} locale={locale} t={{ opp: dict.opp, errors: dict.errors, offline: dict.offline }} />
         ) : (
-          <NeedSession locale={locale} dict={dict} />
+          <NeedSession locale={locale} dict={dict} invitation={opp.id} />
         )}
       </section>
 

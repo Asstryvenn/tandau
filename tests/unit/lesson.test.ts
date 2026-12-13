@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLesson, pickLessonOrgs, type LessonOrg } from '@/lib/lesson'
+import { buildLesson, pickLessonInvitations, pickLessonOrgs, type LessonOrg } from '@/lib/lesson'
 import ru from '@/i18n/messages/ru.json'
 import kk from '@/i18n/messages/kk.json'
 
@@ -42,4 +42,20 @@ describe('buildLesson', () => {
     expect(lesson.orgs).toEqual([])
     expect(lesson.blocks.find((b) => b.kind === 'orgs')!.steps).toEqual([ru.lesson.blocks.orgs.none])
   })
+})
+
+it('offers dated real group invitations with free seats, up to three', () => {
+  const good = { id: 'open', startsAt: new Date(), isDemo: false, groupFormat: 'group', seatsLeft: 2 }
+  const selected = pickLessonInvitations([
+    { ...good, id: 'demo', isDemo: true },
+    { ...good, id: 'full', seatsLeft: 0 },
+    { ...good, id: 'undated', startsAt: null },
+    { ...good, id: 'call', groupFormat: 'phone' },
+    good,
+    { ...good, id: 'second' },
+    { ...good, id: 'third' },
+    { ...good, id: 'fourth' },
+  ])
+  expect(selected.map((invitation) => invitation.id)).toEqual(['open', 'second', 'third'])
+  expect(buildLesson('11', [], kk.lesson).blocks.at(-1)?.steps).toContain(kk.lesson.noGroupInvitations)
 })
