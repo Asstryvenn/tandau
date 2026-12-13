@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { qualifiesForGroupReview } from '@/lib/group-task'
 import { INTERESTS } from '@/lib/catalog/interests'
 import { GROUP_FORMATS, OPP_KINDS } from '@/lib/validation/admin'
 
@@ -34,6 +35,7 @@ export const orgOppCreateSchema = z.object({
   descriptionKk: optionalText(2000),
   publicationId: z.uuid().optional(),
   taskBrief: optionalText(2000),
+  groupReview: z.boolean().default(false),
   tags: z.array(z.enum(INTERESTS)).min(1).max(3),
   startsAt: z.iso.datetime({ offset: true }).refine((v) => new Date(v).getTime() > Date.now(), 'past'),
   durationMinutes: z.number().int().min(30).max(480),
@@ -45,6 +47,9 @@ export const orgOppCreateSchema = z.object({
 }).refine((v) => v.groupFormat === 'online' || v.groupFormat === 'phone' || !!v.locationText, {
   path: ['locationText'],
   message: 'required',
+}).refine((v) => !v.groupReview || qualifiesForGroupReview(v), {
+  path: ['groupReview'],
+  message: 'group_review_requires_a_task_and_group',
 })
 export type OrgOppCreate = z.infer<typeof orgOppCreateSchema>
 

@@ -60,7 +60,8 @@ async function Opportunity({ id, locale, dict }: { id: Promise<string>; locale: 
 
       {opp.taskBrief ? (
         <section className="space-y-2">
-          <h2 className="text-title">{dict.opp.task}</h2>
+          <h2 className="text-title">{opp.groupReview ? dict.opp.taskWithReview : dict.opp.task}</h2>
+          {opp.groupReview ? <p>{dict.opp.taskWithReviewHint}</p> : null}
           <p>{opp.taskBrief}</p>
         </section>
       ) : null}

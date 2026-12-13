@@ -1,5 +1,6 @@
 import { juryLogin } from './helpers'
 import { expect, test, type APIRequestContext } from '@playwright/test'
+import postgres from 'postgres'
 import kk from '../../src/i18n/messages/kk.json' with { type: 'json' }
 
 async function teamWithQuickDemo(request: APIRequestContext) {
@@ -148,5 +149,38 @@ test('a student requests a weekend and accepts the host proposal at 360px', asyn
     await expect(page.getByTestId('booking-status')).toHaveAttribute('data-status', 'confirmed')
   } finally {
     await Promise.all([team.close(), employer.close()])
+  }
+})
+
+test('participants see a scheduled discussion attached to a micro-task at 360px', async ({ page, browser }) => {
+  const team = await browser.newContext()
+  const sql = postgres('postgres://postgres:postgres@127.0.0.1:54331/postgres', { max: 1 })
+  try {
+    const { orgId } = await teamWithQuickDemo(team.request)
+    await sql`update orgs set safe_formats = '{job_shadow,micro_task}' where id = ${orgId} and is_demo`
+    const token = (await loginPath(team.request, orgId, 'kk')).split('/login/')[1]
+    expect((await page.request.post('/api/org/login', { data: { token } })).status()).toBe(200)
+    await page.setViewportSize({ width: 360, height: 760 })
+    await page.goto('/kk/org/new')
+    await page.getByText(kk.kinds.micro_task, { exact: true }).click()
+    await page.getByLabel(kk.org.form.titleRu, { exact: true }).fill('QA: встреча с заданием')
+    await page.getByLabel(kk.org.form.titleKk, { exact: true }).fill('QA: тапсырма және кездесу')
+    await page.getByLabel(kk.org.form.groupReview).check()
+    await page.getByText(kk.interests.creative).click()
+    await page.getByRole('button', { name: kk.common.next }).click()
+    await expect(page.getByText(kk.org.form.reviewNeedsTask)).toBeVisible()
+    await page.getByLabel(kk.org.form.taskBrief, { exact: true }).fill('QA тапсырмасы')
+    await page.getByRole('button', { name: kk.common.next }).click()
+    await page.getByLabel(kk.org.form.time).fill('2030-03-15T10:00')
+    await page.getByRole('button', { name: kk.common.next }).click()
+    await page.getByLabel(kk.org.form.location).fill('QA')
+    await page.getByLabel(kk.org.form.safetyAgree).check()
+    await page.getByRole('button', { name: kk.org.form.publish }).click()
+    await page.getByRole('link', { name: 'QA: тапсырма және кездесу' }).click()
+    await expect(page.getByRole('heading', { name: kk.opp.taskWithReview })).toBeVisible()
+    await expect(page.getByText(kk.opp.taskWithReviewHint)).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  } finally {
+    await Promise.all([team.close(), sql.end()])
   }
 })

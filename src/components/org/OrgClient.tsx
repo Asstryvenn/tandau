@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useRef, useState, type FormEvent } from 'react'
+import { qualifiesForGroupReview } from '@/lib/group-task'
 import type { OpportunityTemplate } from '@/lib/repeat-opportunity'
 import type { Dictionary } from '@/i18n/dictionaries'
 import { fill } from '@/i18n/format'
@@ -186,6 +187,8 @@ export function NewOpportunityForm({ locale, allowedKinds, template, t }: { loca
   const [descriptionRu, setDescription] = useState(template?.descriptionRu ?? '')
   const [descriptionKk, setDescriptionKk] = useState(template?.descriptionKk ?? '')
   const [taskBrief, setTaskBrief] = useState(template?.taskBrief ?? '')
+  const [groupReview, setGroupReview] = useState(template?.groupReview ?? false)
+  const withReview = kind === 'micro_task' && groupReview
   const [tags, setTags] = useState<Interest[]>(template?.tags ?? [])
   const [when, setWhen] = useState('')
   const [duration, setDuration] = useState(durations.includes(String(previousDuration)) ? String(previousDuration) : '120')
@@ -200,12 +203,14 @@ export function NewOpportunityForm({ locale, allowedKinds, template, t }: { loca
   function check(s: number): string | null {
     if (s === 0 && titleRu.trim().length < 3) return f.needTitle
     if (s === 0 && tags.length === 0) return f.needTags
+    if (s === 0 && withReview && !taskBrief.trim()) return f.reviewNeedsTask
     if (s === 1) {
       const iso = temirtauToIso(when)
       if (!iso || new Date(iso).getTime() <= Date.now()) return f.needDate
       if (!Number.isInteger(Number(capacity)) || Number(capacity) < 1 || Number(capacity) > 20) return f.needCapacity
+      if (withReview && !qualifiesForGroupReview({ kind, groupFormat: 'group', capacity: Number(capacity), taskBrief })) return f.reviewNeedsGroup
     }
-    if (s === 2 && (format === 'group' || format === 'public_place') && !locationText.trim()) return f.needLocation
+    if (s === 2 && (withReview || format === 'group' || format === 'public_place') && !locationText.trim()) return f.needLocation
     if (s === 2 && !agreed) return f.needSafety
     return null
   }
@@ -229,12 +234,13 @@ export function NewOpportunityForm({ locale, allowedKinds, template, t }: { loca
         descriptionKk,
         publicationId: publicationId.current,
         taskBrief,
+        groupReview: withReview,
         tags,
         startsAt: temirtauToIso(when),
         durationMinutes: Number(duration),
         capacity: Number(capacity),
-        locationText: format === 'online' || format === 'phone' ? '' : locationText,
-        groupFormat: format,
+        locationText: !withReview && (format === 'online' || format === 'phone') ? '' : locationText,
+        groupFormat: withReview ? 'group' : format,
         minAge: Number(minAge),
         safetyAgreed: agreed,
       },
@@ -274,6 +280,15 @@ export function NewOpportunityForm({ locale, allowedKinds, template, t }: { loca
             <span className="font-semibold">{f.taskBrief}</span>
             <textarea className={textArea} rows={3} maxLength={2000} value={taskBrief} onChange={(e) => setTaskBrief(e.target.value)} />
           </label>
+          {kind === 'micro_task' ? (
+            <div className="space-y-1">
+              <label className="flex min-h-11 items-center gap-3 font-semibold">
+                <input type="checkbox" className="size-5" checked={groupReview} onChange={(e) => setGroupReview(e.target.checked)} />
+                {f.groupReview}
+              </label>
+              <p className="text-sm text-muted">{f.reviewHint}</p>
+            </div>
+          ) : null}
           <ChipGroup
             name="tags"
             legend={f.tags}
@@ -304,11 +319,11 @@ export function NewOpportunityForm({ locale, allowedKinds, template, t }: { loca
           <ChoiceGroup
             name="format"
             legend={f.format}
-            options={FORMATS.map((g) => ({ value: g, label: t.opps.groupFormat[g] }))}
-            value={format}
+            options={(withReview ? ['group'] as const : FORMATS).map((g) => ({ value: g, label: t.opps.groupFormat[g] }))}
+            value={withReview ? 'group' : format}
             onChange={setFormat}
           />
-          {format === 'group' || format === 'public_place' ? (
+          {withReview || format === 'group' || format === 'public_place' ? (
             <TextField name="locationText" label={f.location} hint={f.locationHint} value={locationText} onChange={(e) => setLocation(e.target.value)} maxLength={200} />
           ) : null}
           <ChoiceGroup

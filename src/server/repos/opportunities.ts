@@ -29,6 +29,7 @@ export type OpportunityCard = {
   title: string
   description: string | null
   taskBrief: string | null
+  groupReview: boolean
   tags: string[]
   startsAt: Date | null
   durationMinutes: number
@@ -51,7 +52,7 @@ function cardQuery(locale: 'kk' | 'ru', includePast = false) {
            ${includePast ? db()`o.status, o.place_id as "placeId",` : db()``}
            case when ${kk} then coalesce(o.title_kk, o.title_ru) else o.title_ru end as title,
            case when ${kk} then coalesce(o.description_kk, o.description_ru) else o.description_ru end as description,
-           o.task_brief as "taskBrief", o.tags, o.starts_at as "startsAt", o.duration_minutes as "durationMinutes",
+           o.task_brief as "taskBrief", o.group_review as "groupReview", o.tags, o.starts_at as "startsAt", o.duration_minutes as "durationMinutes",
            o.capacity,
            o.capacity - (select count(*)::int from bookings b where b.opportunity_id = o.id
                           and b.status in ('requested', 'time_proposed', 'confirmed')) as "seatsLeft",

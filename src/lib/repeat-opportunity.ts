@@ -8,7 +8,7 @@ export function canRepeatOpportunity(slot: CopyableOpportunity, now: number): bo
 }
 
 export type OpportunityTemplate = Pick<OrgOppCreate,
-  'kind' | 'titleRu' | 'titleKk' | 'descriptionRu' | 'descriptionKk' | 'taskBrief' | 'tags' |
+  'kind' | 'titleRu' | 'titleKk' | 'descriptionRu' | 'descriptionKk' | 'taskBrief' | 'tags' | 'groupReview' |
   'durationMinutes' | 'locationText' | 'groupFormat' | 'minAge'
 >
 

@@ -156,7 +156,7 @@ export async function getOrgOpportunityTemplate(orgId: string, id: string): Prom
   type TemplateRow = OpportunityTemplate & { status: string; startsAt: Date | null; completed: boolean }
   const [row] = await db()<TemplateRow[]>`
     select o.kind, o.title_ru as "titleRu", o.title_kk as "titleKk", o.description_ru as "descriptionRu",
-           o.description_kk as "descriptionKk", o.task_brief as "taskBrief", o.tags,
+           o.description_kk as "descriptionKk", o.task_brief as "taskBrief", o.group_review as "groupReview", o.tags,
            o.duration_minutes as "durationMinutes", o.location_text as "locationText",
            o.group_format as "groupFormat", o.min_age as "minAge", o.status, o.starts_at as "startsAt",
            exists (select 1 from bookings b where b.opportunity_id = o.id and b.status = 'completed') as completed
@@ -165,10 +165,10 @@ export async function getOrgOpportunityTemplate(orgId: string, id: string): Prom
     where o.id = ${id} and g.id = ${orgId} and g.verified_status = 'verified'
       and (cardinality(g.safe_formats) = 0 or o.kind = any(g.safe_formats))`
   if (!row || !canRepeatOpportunity(row, Date.now())) return null
-  const { kind, titleRu, titleKk, descriptionRu, descriptionKk, taskBrief, tags, durationMinutes, locationText, groupFormat, minAge } = row
+  const { kind, titleRu, titleKk, descriptionRu, descriptionKk, taskBrief, groupReview, tags, durationMinutes, locationText, groupFormat, minAge } = row
   return {
     kind, titleRu, titleKk: titleKk ?? undefined, descriptionRu: descriptionRu ?? undefined,
-    descriptionKk: descriptionKk ?? undefined, taskBrief: taskBrief ?? undefined, tags: templateInterests(tags),
+    descriptionKk: descriptionKk ?? undefined, taskBrief: taskBrief ?? undefined, groupReview, tags: templateInterests(tags),
     durationMinutes, locationText: locationText ?? undefined, groupFormat, minAge,
   }
 }
@@ -179,10 +179,10 @@ export async function createOrgOpportunity(orgId: string, input: OrgOppCreate): 
   if (org.safeFormats.length > 0 && !org.safeFormats.includes(input.kind)) throw new HttpError(400, 'kind_not_agreed')
   return db().begin(async (tx) => {
     const [row] = await tx<{ id: string }[]>`
-      insert into opportunities (id, place_id, org_id, kind, title_ru, title_kk, description_ru, description_kk, task_brief,
+      insert into opportunities (id, place_id, org_id, kind, title_ru, title_kk, description_ru, description_kk, task_brief, group_review,
                                  tags, starts_at, duration_minutes, capacity, location_text, group_format, min_age, status, is_demo)
       select coalesce(${input.publicationId ?? null}::uuid, gen_random_uuid()), g.place_id, g.id, ${input.kind}, ${input.titleRu},
-             ${input.titleKk ?? null}, ${input.descriptionRu ?? null}, ${input.descriptionKk ?? null}, ${input.taskBrief ?? null},
+             ${input.titleKk ?? null}, ${input.descriptionRu ?? null}, ${input.descriptionKk ?? null}, ${input.taskBrief ?? null}, ${input.groupReview},
              ${input.tags}, ${input.startsAt}, ${input.durationMinutes}, ${input.capacity}, ${input.locationText ?? null},
              ${input.groupFormat}, ${input.minAge}, 'published', g.is_demo
       from orgs g where g.id = ${orgId} and g.verified_status = 'verified'

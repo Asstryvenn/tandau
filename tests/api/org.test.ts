@@ -268,3 +268,22 @@ describe('student requests another time', () => {
     expect(await booking()).toMatchObject({ status: 'confirmed', startsAt: proposedAt })
   })
 })
+
+describe('short task with a group review', () => {
+  beforeEach(resetDb)
+
+  it('requires a task, a scheduled group and at least two seats, then shows the format in the catalog', async () => {
+    const host = await makeOrg()
+    const create = (extra: object) => orgCreateOpp(req(`${B}/org/opportunities`, {
+      body: { ...goodOpp, kind: 'micro_task', groupReview: true, ...extra }, cookie: asOrg(host),
+    }))
+    expect((await create({})).status).toBe(400)
+    expect((await create({ taskBrief: 'QA', capacity: 1 })).status).toBe(400)
+    expect((await create({ taskBrief: 'QA', groupFormat: 'phone' })).status).toBe(400)
+    const published = await create({ taskBrief: 'QA', capacity: 2 })
+    expect(published.status).toBe(201)
+    const { id } = await published.json()
+    const publicResponse = await openList(req(`${B}/opportunities`, { method: 'GET' }))
+    expect((await publicResponse.json()).opportunities).toContainEqual(expect.objectContaining({ id, groupReview: true }))
+  })
+})
