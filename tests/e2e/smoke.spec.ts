@@ -7,9 +7,9 @@ test('root redirects to a language and both languages render', async ({ page }) 
   await expect(page).toHaveURL(/\/(ru|kk)$/)
 
   await page.goto('/ru')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Остаться или уехать')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Найди своё в Темиртау')
   await page.goto('/kk')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Қалу ма, кету ме')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Теміртаудан өзіңдікін тап')
 })
 
 test('language switch keeps the page and remembers the choice', async ({ page, context }) => {

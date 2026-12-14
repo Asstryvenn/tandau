@@ -1,14 +1,7 @@
 import Link from 'next/link'
-import { Suspense } from 'react'
 import { getDictionary, getLocale } from '@/i18n/dictionaries'
 import { LinkButton } from '@/components/ui/Button'
-import { Pass } from '@/components/ui/Pass'
-import { Skeleton } from '@/components/ui/Skeleton'
-import { Skyline } from '@/components/ui/Skyline'
-import { OpenCounter } from '@/components/features/OpenCounter'
 
-const PLACE_ID = 'temirtau'
-const HOME_FORMATS = ['job_shadow', 'micro_task', 'mentor_call'] as const
 
 export default async function HomePage() {
   const locale = await getLocale()
@@ -57,32 +50,6 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      <Pass
-        className="rise-in"
-        stub={
-          <div className="space-y-2">
-            <p className="text-eyebrow text-muted">{dict.home.formatsLabel}</p>
-            <ul className="flex flex-wrap gap-2">
-              {HOME_FORMATS.map((kind) => (
-                <li key={kind} className="rounded-full bg-surface-2 px-3 py-1 text-sm font-semibold">
-                  {dict.kinds[kind]}
-                </li>
-              ))}
-            </ul>
-          </div>
-        }
-      >
-        <div className="grid gap-4 sm:grid-cols-[1fr_minmax(0,20rem)] sm:items-end">
-          <p className="text-eyebrow text-accent sm:col-span-2">{dict.home.passLabel}</p>
-          <Skyline className="h-14 w-full sm:order-2 sm:h-24" />
-          <Suspense fallback={<Skeleton className="h-16 w-full" />}>
-            <OpenCounter dict={dict} locale={locale} placeId={PLACE_ID} />
-          </Suspense>
-          <Link href={`/${locale}/opportunities`} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4 sm:col-span-2">
-            {dict.opps.all}
-          </Link>
-        </div>
-      </Pass>
 
       <section aria-labelledby="safety-title" className="space-y-3 rounded-card border border-line bg-surface p-5">
         <h2 id="safety-title" className="font-display text-lg font-semibold">
