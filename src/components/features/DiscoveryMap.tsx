@@ -13,10 +13,10 @@ export function DiscoveryMap({ points, label, openedLabel, lockedLabel }: { poin
   const opened = points.filter((p) => p.opened)
   return (
     <figure className="overflow-hidden rounded-3xl border border-line" data-testid="discover-map">
-      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="img" aria-label={label} className="block h-auto w-full bg-[#f3ede3]">
+      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} role="img" aria-label={label} className="block h-auto w-full bg-surface-2">
         <defs>
           <pattern id="dm-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-            <path d="M24 0H0V24" fill="none" stroke="#d8cfc0" strokeWidth="1" />
+            <path d="M24 0H0V24" fill="none" className="stroke-line" strokeWidth="1" />
           </pattern>
           <radialGradient id="dm-soft">
             <stop offset="0" stopColor="#000" />
@@ -33,9 +33,9 @@ export function DiscoveryMap({ points, label, openedLabel, lockedLabel }: { poin
 
         {/* The city: a street grid and a few main roads, drawn, not a real map. */}
         <rect width={MAP_W} height={MAP_H} fill="url(#dm-grid)" />
-        <path d={`M0 ${MAP_H * 0.62} C ${MAP_W * 0.3} ${MAP_H * 0.55}, ${MAP_W * 0.6} ${MAP_H * 0.72}, ${MAP_W} ${MAP_H * 0.64}`} fill="none" stroke="#9fc6dc" strokeWidth="10" strokeLinecap="round" />
-        <path d={`M${MAP_W * 0.18} 0 L${MAP_W * 0.34} ${MAP_H}`} fill="none" stroke="#e2d8c8" strokeWidth="6" />
-        <path d={`M0 ${MAP_H * 0.3} L${MAP_W} ${MAP_H * 0.22}`} fill="none" stroke="#e2d8c8" strokeWidth="6" />
+        <path d={`M0 ${MAP_H * 0.62} C ${MAP_W * 0.3} ${MAP_H * 0.55}, ${MAP_W * 0.6} ${MAP_H * 0.72}, ${MAP_W} ${MAP_H * 0.64}`} fill="none" className="stroke-go-soft" strokeWidth="10" strokeLinecap="round" />
+        <path d={`M${MAP_W * 0.18} 0 L${MAP_W * 0.34} ${MAP_H}`} fill="none" className="stroke-line" strokeWidth="6" />
+        <path d={`M0 ${MAP_H * 0.3} L${MAP_W} ${MAP_H * 0.22}`} fill="none" className="stroke-line" strokeWidth="6" />
 
         {opened.map((p) => (
           <g key={p.id}>
@@ -48,7 +48,7 @@ export function DiscoveryMap({ points, label, openedLabel, lockedLabel }: { poin
 
         {/* Fog over everything except the opened places. */}
         <g mask="url(#dm-mask)">
-          <rect className="dm-fog" x="-20" y="-20" width={MAP_W + 40} height={MAP_H + 40} fill="#1b1a2b" opacity=".9" />
+          <rect className="dm-fog" x="-20" y="-20" width={MAP_W + 40} height={MAP_H + 40} fill="#15181b" opacity=".9" />
         </g>
 
         {points
