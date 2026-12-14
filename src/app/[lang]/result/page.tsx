@@ -43,6 +43,17 @@ const STATUS_STYLE: Record<Verdict['status'], string> = {
   unknown: 'bg-warn-soft text-warn',
 }
 
+/** Where each condition card leads: a real page where the student can act on it (apply, count, explore). */
+const NEXT_STEP: Record<Verdict['conditionId'], { href: string; label: 'opps' | 'calc' | 'ladder' | 'map' }> = {
+  field: { href: '/opportunities', label: 'opps' },
+  salary_from: { href: '/calc', label: 'calc' },
+  try_first: { href: '/opportunities', label: 'opps' },
+  mentor: { href: '/opportunities', label: 'opps' },
+  study_nearby: { href: '/ladder', label: 'ladder' },
+  housing: { href: '/calc', label: 'calc' },
+  community: { href: '/opportunities/map', label: 'map' },
+}
+
 /** Each condition is a card; the left edge repeats its status color so the list reads at a glance. */
 const CARD_EDGE: Record<Verdict['status'], string> = {
   have: 'border-l-stay',
@@ -125,6 +136,13 @@ async function Result({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary 
                 </ul>
               </div>
             ) : null}
+            <Link
+              href={`/${locale}${NEXT_STEP[v.conditionId].href}`}
+              className="pressable inline-flex min-h-11 items-center gap-2 rounded-full bg-accent px-5 font-semibold text-accent-ink"
+            >
+              {NEXT_STEP[v.conditionId].label === 'opps' ? dict.opps.all : dict.footer[NEXT_STEP[v.conditionId].label as 'calc' | 'ladder' | 'map']}
+              <span aria-hidden="true">→</span>
+            </Link>
           </li>
         ))}
       </ul>
