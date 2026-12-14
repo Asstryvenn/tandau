@@ -48,7 +48,7 @@ export function DiscoveryMap({ points, label, openedLabel, lockedLabel }: { poin
 
         {/* Fog over everything except the opened places. */}
         <g mask="url(#dm-mask)">
-          <rect className="dm-fog" x="-20" y="-20" width={MAP_W + 40} height={MAP_H + 40} fill="#15181b" opacity=".9" />
+          <rect className="dm-fog" x="-20" y="-20" width={MAP_W + 40} height={MAP_H + 40} fill="#000" opacity=".82" />
         </g>
 
         {points

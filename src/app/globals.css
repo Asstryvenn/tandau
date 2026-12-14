@@ -9,29 +9,29 @@
   All text/background pairs below are checked for WCAG AA contrast (4.5:1 and up).
 */
 :root {
-  --bg: #f6f4ef;
-  --surface: #ffffff;
-  --surface-2: #eeebe4;
-  --ink: #1d2327;
-  --muted: #585f66;
-  --line: #e3dfd6;
-  --accent: #b4470f;
-  --accent-ink: #ffffff;
-  --accent-soft: #fbe6d6;
-  --stay: #2e6b4c;
-  --stay-soft: #dcefe4;
-  --go: #2a5aa0;
-  --go-soft: #dfe8f6;
-  --warn: #7a5200;
-  --warn-soft: #fbefcf;
-  --danger: #b42318;
-  --on-stay: #ffffff;
-  --on-go: #ffffff;
-  --on-danger: #ffffff;
-  --focus: #2557a7;
+  --bg: #0a0a0b;
+  --surface: #141416;
+  --surface-2: #1d1e21;
+  --ink: #ececea;
+  --muted: #a3a3a8;
+  --line: #2a2b2f;
+  --accent: #f0a467;
+  --accent-ink: #1a1209;
+  --accent-soft: #2e2116;
+  --stay: #7ccba2;
+  --stay-soft: #14261e;
+  --go: #94b6ee;
+  --go-soft: #16202e;
+  --warn: #e8c46e;
+  --warn-soft: #2b2412;
+  --danger: #f29b90;
+  --on-stay: #0b1d14;
+  --on-go: #0c1729;
+  --on-danger: #2a0b08;
+  --focus: #94b6ee;
 
-  --shadow-card: 0 1px 2px rgb(27 26 43 / 0.06), 0 8px 24px -12px rgb(27 26 43 / 0.18);
-  --shadow-lift: 0 2px 4px rgb(27 26 43 / 0.08), 0 18px 40px -16px rgb(27 26 43 / 0.28);
+  --shadow-card: 0 0 0 1px rgb(255 255 255 / 0.04);
+  --shadow-lift: 0 0 0 1px rgb(255 255 255 / 0.07), 0 12px 32px -16px rgb(0 0 0 / 0.8);
 
   /* Motion: one curve for entering, one spring for press release. */
   --dur-press: 90ms;
@@ -42,7 +42,8 @@
   /* Spring-like overshoot curve; falls back to --ease-out where linear() is unsupported. */
   --ease-spring: var(--ease-out);
 
-  color-scheme: light dark;
+  /* One black theme on every phone (team decision, 14.12): dark surfaces, off-white text, soft accents. */
+  color-scheme: dark;
 }
 
 @supports (transition-timing-function: linear(0, 1)) {
@@ -52,33 +53,6 @@
       1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%,
       1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1
     );
-  }
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141618;
-    --surface: #1c1f22;
-    --surface-2: #24282c;
-    --ink: #e7e5e0;
-    --muted: #a5abb1;
-    --line: #30353a;
-    --accent: #eea064;
-    --accent-ink: #1d1409;
-    --accent-soft: #3a2a1a;
-    --stay: #7cc9a0;
-    --stay-soft: #1a2e26;
-    --go: #93b4ea;
-    --go-soft: #1c2738;
-    --warn: #e6c36c;
-    --warn-soft: #352c14;
-    --danger: #f09a8f;
-    --on-stay: #0d2118;
-    --on-go: #0e1a2e;
-    --on-danger: #2a0b08;
-    --focus: #93b4ea;
-    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
-    --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.5), 0 18px 40px -16px rgb(0 0 0 / 0.7);
   }
 }
 
@@ -313,4 +287,20 @@ html[data-lite] [data-decor] {
     border: 0 !important;
     max-width: none !important;
   }
+}
+
+/* The poster is printed on white paper: it keeps a light palette inside the black site. */
+.poster {
+  --surface: #ffffff;
+  --surface-2: #eeebe4;
+  --ink: #1d2327;
+  --muted: #585f66;
+  --line: #e3dfd6;
+  --accent: #b4470f;
+  --accent-ink: #ffffff;
+  --accent-soft: #fbe6d6;
+  --stay: #2e6b4c;
+  --go: #2a5aa0;
+  color: var(--ink);
+  color-scheme: light;
 }
