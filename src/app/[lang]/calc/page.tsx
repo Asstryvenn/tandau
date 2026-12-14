@@ -51,12 +51,23 @@ async function Calc({ query, locale, dict }: { query: Query; locale: 'kk' | 'ru'
   }
   const family = one(q.family) === '1'
   const [home, there] = await Promise.all([loadCalcData(HOME_PLACE, industry, locale), loadCalcData(away, industry, locale)])
-  const result = calcStayOrGo({ home, away: there, livesWithFamily: family })
+  const raw = calcStayOrGo({ home, away: there, livesWithFamily: family })
+  // The student's own monthly costs (clubs, phone, loan...): typed in or picked from quick amounts. Added to both sides equally.
+  const extra = parseExtra(one(q.extraOwn)) || parseExtra(one(q.extra))
+  const withExtra = (side: typeof raw.home) =>
+    extra
+      ? {
+          ...side,
+          costs: side.costs ? { min: side.costs.min + extra, max: side.costs.max + extra } : side.costs,
+          leftover: side.leftover ? { min: side.leftover.min - extra, max: side.leftover.max - extra } : side.leftover,
+        }
+      : side
+  const result = { home: withExtra(raw.home), away: withExtra(raw.away) }
   const c = dict.calc
 
   return (
     <div className="space-y-8">
-      <CalcForm dict={dict} locale={locale} away={away} industry={industry} family={family} />
+      <CalcForm dict={dict} locale={locale} away={away} industry={industry} family={family} extra={extra} />
       <Notice>{c.notAdvice}</Notice>
       <div className="grid gap-4 sm:grid-cols-2" data-testid="calc-result">
         <SideCard tone="stay" title={c.stayTitle} side={result.home} data={home} dict={dict} />
@@ -111,7 +122,14 @@ async function Calc({ query, locale, dict }: { query: Query; locale: 'kk' | 'ru'
 
 const field = 'block min-h-12 w-full rounded-[var(--radius-field)] border-2 border-line bg-surface px-3 font-semibold focus:border-accent'
 
-function CalcForm({ dict, locale, away, industry, family }: { dict: Dictionary; locale: 'kk' | 'ru'; away: Away; industry: Industry; family: boolean }) {
+const QUICK_EXTRA = [0, 20_000, 50_000, 100_000] as const
+
+function parseExtra(v: string | undefined): number {
+  const n = Number(v)
+  return Number.isInteger(n) && n > 0 && n <= 2_000_000 ? n : 0
+}
+
+function CalcForm({ dict, locale, away, industry, family, extra }: { dict: Dictionary; locale: 'kk' | 'ru'; away: Away; industry: Industry; family: boolean; extra: number }) {
   const c = dict.calc
   return (
     <form method="get" action={`/${locale}/calc`} className="grid gap-4 rounded-3xl bg-surface p-5 shadow-card sm:grid-cols-2" data-testid="calc-form">
@@ -139,6 +157,23 @@ function CalcForm({ dict, locale, away, industry, family }: { dict: Dictionary; 
         <input type="checkbox" name="family" value="1" defaultChecked={family} className="mt-1 size-6 shrink-0 accent-[var(--color-accent)]" />
         <span className="font-medium">{c.form.family}</span>
       </label>
+      <fieldset className="space-y-2 sm:col-span-2">
+        <legend className="font-semibold">{c.form.extra}</legend>
+        <div className="flex flex-wrap gap-2">
+          {QUICK_EXTRA.map((v) => (
+            <label key={v} className="cursor-pointer">
+              <input type="radio" name="extra" value={v} defaultChecked={(QUICK_EXTRA as readonly number[]).includes(extra) ? extra === v : v === 0} className="peer sr-only" />
+              <span className="inline-flex min-h-11 items-center rounded-full border-2 border-line px-4 font-semibold tabular-nums peer-checked:border-accent peer-checked:bg-accent-soft peer-focus-visible:outline-2">
+                {v === 0 ? c.form.extraNone : `${new Intl.NumberFormat('ru-RU').format(v)} ₸`}
+              </span>
+            </label>
+          ))}
+        </div>
+        <label className="block space-y-1">
+          <span className="block text-sm text-muted">{c.form.extraOwn}</span>
+          <input type="number" name="extraOwn" inputMode="numeric" min={0} max={2000000} step={1000} defaultValue={(QUICK_EXTRA as readonly number[]).includes(extra) ? undefined : extra} className={field} />
+        </label>
+      </fieldset>
       <button type="submit" className={buttonClass('primary', 'lg', 'sm:col-span-2')}>
         {c.form.submit}
       </button>
