@@ -15,6 +15,8 @@ import { NeedSession } from '@/components/features/NeedSession'
 import { OpportunityFacts } from '@/components/features/OpportunityFacts'
 import { BookingActions, ParentLink } from '@/components/features/BookingClient'
 import { StudentFeedbackForm } from '@/components/features/FeedbackClient'
+import { CalendarChecklist } from '@/components/features/CalendarChecklist'
+import { canAddToCalendar } from '@/lib/booking/ics'
 
 export const metadata = { robots: { index: false } }
 
@@ -71,6 +73,19 @@ async function Booking({ id, locale, dict }: { id: Promise<string>; locale: 'kk'
           <OpportunityFacts f={b} dict={dict} locale={locale} />
         </div>
       </Pass>
+
+      {canAddToCalendar(b) ? (
+        <CalendarChecklist
+          bookingId={b.id}
+          title={b.title}
+          startsAt={b.startsAt}
+          locationText={b.locationText}
+          taskBrief={b.taskBrief}
+          hostFirstName={b.hostFirstName}
+          dict={dict}
+          locale={locale}
+        />
+      ) : null}
 
       {active ? (
         <section aria-labelledby="parent" className="space-y-3">
