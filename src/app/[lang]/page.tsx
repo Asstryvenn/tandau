@@ -84,6 +84,24 @@ export default async function HomePage() {
         </div>
       </Pass>
 
+      <section aria-labelledby="safety-title" className="space-y-3 rounded-card border border-line bg-surface p-5">
+        <h2 id="safety-title" className="font-display text-lg font-semibold">
+          {dict.safety.title}
+        </h2>
+        <ul className="space-y-2">
+          {dict.safety.items.map((item) => (
+            <li key={item} className="flex gap-3">
+              <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-stay" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm text-muted">{dict.safety.reportNote}</p>
+        <Link href={`/${locale}/rules`} className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4">
+          {dict.safety.report}
+        </Link>
+      </section>
+
       <section id="how" aria-labelledby="how-title" className="space-y-5">
         <h2 id="how-title" className="text-title">
           {dict.home.stepsTitle}

@@ -43,6 +43,13 @@ const STATUS_STYLE: Record<Verdict['status'], string> = {
   unknown: 'bg-warn-soft text-warn',
 }
 
+/** Each condition is a card; the left edge repeats its status color so the list reads at a glance. */
+const CARD_EDGE: Record<Verdict['status'], string> = {
+  have: 'border-l-stay',
+  missing: 'border-l-muted',
+  unknown: 'border-l-warn',
+}
+
 async function Result({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary }) {
   // Compares with today's date: always at request time.
   await connection()
@@ -89,9 +96,14 @@ async function Result({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary 
         </div>
       </Pass>
 
-      <ul className="divide-y divide-line border-y border-line">
+      <ul className="space-y-3">
         {verdicts.map((v) => (
-          <li key={v.conditionId} className="space-y-2 py-4" data-testid={`verdict-${v.conditionId}`} data-status={v.status}>
+          <li
+            key={v.conditionId}
+            className={cn('space-y-3 rounded-card border border-l-4 border-line bg-surface p-4 sm:p-5', CARD_EDGE[v.status])}
+            data-testid={`verdict-${v.conditionId}`}
+            data-status={v.status}
+          >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide', STATUS_STYLE[v.status])}>
                 {dict.result.status[v.status]}
@@ -99,9 +111,9 @@ async function Result({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionary 
               <span className="text-xs font-semibold text-muted">{dict.conditions.importance[String(v.importance) as '1' | '2' | '3']}</span>
             </div>
             <h2 className="font-display text-lg font-semibold leading-snug">{dict.conditions.items[v.conditionId].title}</h2>
-            <p>{reasonText(v.reason, dict)}</p>
+            <p className="leading-relaxed">{reasonText(v.reason, dict)}</p>
             {v.evidence.length ? (
-              <div className="space-y-1">
+              <div className="space-y-1 rounded-field bg-surface-2 p-3">
                 <p className="text-xs font-semibold text-muted">{dict.result.evidence}</p>
                 <ul className="space-y-1 text-sm">
                   {v.evidence.map((e) => (

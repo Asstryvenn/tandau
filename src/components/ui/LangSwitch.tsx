@@ -19,9 +19,11 @@ export function LangLink({ current, label, href }: Props & { href?: string }) {
       onClick={() => {
         document.cookie = `${LOCALE_COOKIE}=${other}; path=/; max-age=31536000; samesite=lax`
       }}
-      className="pressable inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm font-semibold"
+      aria-label={label}
+      className="pressable inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-surface p-1 text-sm font-bold"
     >
-      {label}
+      <span className={current === 'kk' ? 'rounded-full bg-ink px-3 py-1.5 text-bg' : 'px-3 py-1.5 text-muted'}>ҚАЗ</span>
+      <span className={current === 'ru' ? 'rounded-full bg-ink px-3 py-1.5 text-bg' : 'px-3 py-1.5 text-muted'}>РУС</span>
     </Link>
   )
 }
