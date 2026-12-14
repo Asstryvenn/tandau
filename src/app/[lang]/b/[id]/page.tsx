@@ -17,6 +17,9 @@ import { BookingActions, ParentLink } from '@/components/features/BookingClient'
 import { StudentFeedbackForm } from '@/components/features/FeedbackClient'
 import { CalendarChecklist } from '@/components/features/CalendarChecklist'
 import { canAddToCalendar } from '@/lib/booking/ics'
+import { QuestionPicker } from '@/components/features/QuestionPicker'
+import { questionText } from '@/lib/booking/questions'
+import { getStudentQuestions } from '@/server/repos/booking-questions'
 
 export const metadata = { robots: { index: false } }
 
@@ -43,6 +46,7 @@ async function Booking({ id, locale, dict }: { id: Promise<string>; locale: 'kk'
       </div>
     )
   const active = b.status === 'requested' || b.status === 'time_proposed' || b.status === 'confirmed'
+  const q = await getStudentQuestions(session.id, b.id)
   const t = { booking: dict.booking, errors: dict.errors }
   return (
     <div className="space-y-8">
@@ -73,6 +77,19 @@ async function Booking({ id, locale, dict }: { id: Promise<string>; locale: 'kk'
           <OpportunityFacts f={b} dict={dict} locale={locale} />
         </div>
       </Pass>
+
+      {q && (active || q.picked.length) ? (
+        <QuestionPicker
+          bookingId={b.id}
+          options={q.options.flatMap((id) => {
+            const text = questionText(id, locale)
+            return text ? [{ id, text }] : []
+          })}
+          picked={q.picked}
+          editable={active}
+          t={{ questions: dict.questions, errors: dict.errors }}
+        />
+      ) : null}
 
       {canAddToCalendar(b) ? (
         <CalendarChecklist
