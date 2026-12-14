@@ -68,14 +68,20 @@ async function OpenList({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionar
   return (
     <div className="space-y-6">
       {opps.length ? (
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="grid gap-3 sm:grid-cols-2">
           {opps.map((o) => (
             <li key={o.id}>
-              <Link href={`/${locale}/o/${o.id}`} className="pressable block space-y-1 py-4" data-testid="opp-link">
+              <Link
+                href={`/${locale}/o/${o.id}`}
+                className="pressable flex h-full flex-col gap-3 rounded-card border border-line bg-surface p-4 hover:border-accent"
+                data-testid="opp-link"
+              >
                 <span className="text-eyebrow text-accent">{dict.kinds[o.kind as keyof Dictionary['kinds']]}</span>
                 <span className="block font-display text-lg font-semibold leading-snug">{o.title}</span>
-                <span className="block text-sm text-muted">
-                  {o.hostName} · {o.startsAt ? formatSlotTime(o.startsAt, locale) : dict.opps.noDate} · {fill(dict.opps.seatsLeft, { n: o.seatsLeft })}
+                <span className="text-sm text-muted">{o.hostName}</span>
+                <span className="mt-auto flex flex-wrap gap-2 text-sm font-semibold">
+                  <span className="rounded-full bg-surface-2 px-3 py-1">{o.startsAt ? formatSlotTime(o.startsAt, locale) : dict.opps.noDate}</span>
+                  <span className="rounded-full bg-stay-soft px-3 py-1 text-stay">{fill(dict.opps.seatsLeft, { n: o.seatsLeft })}</span>
                 </span>
                 {o.isDemo ? <DataBadge dict={dict} isDemo /> : null}
               </Link>

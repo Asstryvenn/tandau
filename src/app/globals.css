@@ -240,9 +240,29 @@ body {
   }
 }
 .skeleton {
-  background: linear-gradient(90deg, var(--surface-2) 25%, var(--line) 50%, var(--surface-2) 75%);
+  position: relative;
+  background: linear-gradient(90deg, var(--surface-2) 25%, #34363b 50%, var(--surface-2) 75%);
   background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
+  animation: shimmer 1.2s linear infinite;
+}
+/* A clear "loading" spinner in the middle of every placeholder (rotate only: cheap on a weak GPU). */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
 }
 
 /* Lite mode (slow network / weak device) and reduced motion: keep it calm and cheap. */
