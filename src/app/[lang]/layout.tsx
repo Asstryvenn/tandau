@@ -34,7 +34,7 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
   return (
     <html lang={locale}>
       <body className="min-h-dvh">
-        <header className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 pt-4">
+        <header className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 pt-4">
           <Link href={`/${locale}`} className="flex min-h-11 items-center gap-2" aria-label={dict.brand.name}>
             <Logo className="size-8" />
             <span className="font-display text-lg font-bold">{dict.brand.name}</span>
@@ -44,8 +44,8 @@ export default async function RootLayout({ children }: LayoutProps<'/[lang]'>) {
           </Suspense>
         </header>
         <AppShell locale={locale} t={{ offline: dict.offline, errors: dict.errors }} />
-        <main className="mx-auto max-w-3xl px-4 pb-24 pt-6">{children}</main>
-        <footer className="mx-auto max-w-3xl space-y-2 px-4 pb-10 text-sm text-muted">
+        <main className="mx-auto max-w-5xl px-4 pb-24 pt-6">{children}</main>
+        <footer className="mx-auto max-w-5xl space-y-2 px-4 pb-10 text-sm text-muted">
           <nav className="flex flex-wrap gap-x-5">
             <Link className="inline-flex min-h-11 min-w-11 items-center justify-center underline underline-offset-2" href={`/${locale}/privacy`}>
               {dict.footer.privacy}

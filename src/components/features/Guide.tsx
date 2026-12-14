@@ -17,9 +17,9 @@ function readSeen() {
 }
 
 /** The mascot: the logo's sun with a face. */
-function Mascot() {
+export function Mascot({ className = 'size-16 shrink-0' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 64 64" className="size-16 shrink-0" aria-hidden>
+    <svg viewBox="0 0 64 64" className={className} aria-hidden>
       <path d="M32 4v7M12 12l5 5M52 12l-5 5M4 32h7M53 32h7" className="stroke-accent" strokeWidth="4" strokeLinecap="round" />
       <circle cx="32" cy="36" r="20" className="fill-accent" />
       <circle cx="25" cy="33" r="3" className="fill-accent-ink" />
