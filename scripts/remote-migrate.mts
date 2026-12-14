@@ -1,13 +1,13 @@
 /**
  * Applies supabase/migrations to the database in DATABASE_URL (read from .env.local), then
- * loads the demo data (is_demo = true) once. Run: npx tsx scripts/remote-migrate.ts
+ * loads the demo data (is_demo = true) once. Run: npx tsx scripts/remote-migrate.mts
  * Works with Supabase and with a plain Postgres such as Neon: the Supabase roles anon and
  * authenticated are created first if missing (scripts/local-bootstrap.sql). Use a direct,
  * not pooled, URI for DDL (Neon: DATABASE_URL_UNPOOLED; Supabase: Session pooler, port 5432).
  */
 import { readFileSync, existsSync } from 'node:fs'
 import postgres from 'postgres'
-import { migrate, seedDemo } from './migrate'
+import { migrate, seedDemo } from './migrate.ts'
 
 if (existsSync('.env.local'))
   for (const line of readFileSync('.env.local', 'utf8').split('\n')) {
