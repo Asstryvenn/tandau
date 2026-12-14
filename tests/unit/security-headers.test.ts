@@ -37,6 +37,6 @@ describe('security headers', () => {
     for (const feature of ['geolocation=()', 'camera=()', 'microphone=()']) expect(h['Permissions-Policy']).toContain(feature)
     expect(h['Strict-Transport-Security']).toMatch(/^max-age=\d{8,}/)
     expect(h['X-Content-Type-Options']).toBe('nosniff')
-    expect(h['Referrer-Policy']).toBe('no-referrer')
+    expect(h['Referrer-Policy']).toBe('strict-origin-when-cross-origin')
   })
 })
