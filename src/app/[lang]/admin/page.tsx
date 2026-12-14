@@ -89,6 +89,25 @@ async function Dashboard({ role, locale, dict }: { role: StaffRole; locale: stri
         </Link>
       ) : null}
 
+      <nav aria-label="Разделы админки" className="sticky top-0 z-20 -mx-4 overflow-x-auto border-b border-line bg-bg px-4 py-2">
+        <ul className="flex gap-2 whitespace-nowrap text-sm font-semibold">
+          {[
+            ['#demo-title', 'Демо'],
+            ['#orgs-title', `Организации · ${orgs.length}`],
+            ['#org-new', '+ Организация'],
+            ['#opps-title', `Приглашения · ${opps.length}`],
+            ['#opp-new', '+ Приглашение'],
+            ['#paths-title', 'Лестница'],
+          ].map(([href, label]) => (
+            <li key={href}>
+              <a href={href} className="inline-flex min-h-11 items-center rounded-full border border-line px-4 hover:bg-surface-2">
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
       <section className="space-y-3" aria-labelledby="demo-title">
         <h2 id="demo-title" className="text-title">Демо за минуту</h2>
         <p className="text-sm text-muted">«Быстрое демо» создаёт проверенную тестовую организацию и одно приглашение. «Сбросить» удаляет все записи с пометкой «тестовые».</p>
@@ -131,9 +150,17 @@ async function Dashboard({ role, locale, dict }: { role: StaffRole; locale: stri
                   </>
                 ) : null}
               </dl>
-              <OrgStatusButtons id={org.id} status={org.verified_status} errors={dict.errors} />
-              <OrgCoords id={org.id} lat={org.lat} lng={org.lng} errors={dict.errors} />
-              {org.verified_status === 'verified' ? <OrgLoginLink id={org.id} errors={dict.errors} /> : null}
+              <details className="group rounded-field border border-line">
+                <summary className="flex min-h-11 cursor-pointer items-center justify-between px-4 font-semibold">
+                  Проверка, карта, вход
+                  <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span>
+                </summary>
+                <div className="space-y-3 border-t border-line p-4">
+                  <OrgStatusButtons id={org.id} status={org.verified_status} errors={dict.errors} />
+                  <OrgCoords id={org.id} lat={org.lat} lng={org.lng} errors={dict.errors} />
+                  {org.verified_status === 'verified' ? <OrgLoginLink id={org.id} errors={dict.errors} /> : null}
+                </div>
+              </details>
             </li>
           ))}
         </ul>

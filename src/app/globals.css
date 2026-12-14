@@ -304,3 +304,8 @@ html[data-lite] [data-decor] {
   color: var(--ink);
   color-scheme: light;
 }
+
+/* Admin section links: the sticky section bar must not cover the heading it jumps to. */
+h2[id] {
+  scroll-margin-top: 4.5rem;
+}
