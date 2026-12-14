@@ -90,6 +90,10 @@ async function LessonPlan({ query, locale, dict }: { query: Promise<Record<strin
                     </li>
                   ))}
                 </ul>
+              ) : b.kind === 'book' && lesson.hasInvites ? (
+                <LinkButton href={`/${locale}/poster`} variant="secondary" className="print:hidden">
+                  {t.posterLink}
+                </LinkButton>
               ) : null}
             </li>
           ))}

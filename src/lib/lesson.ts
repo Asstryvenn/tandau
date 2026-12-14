@@ -22,7 +22,14 @@ export function pickLessonInvitations<T extends LessonInvitation>(invitations: T
 }
 
 export type LessonBlock = { kind: 'intro' | 'orgs' | 'task' | 'discuss' | 'book'; from: number; to: number; title: string; steps: string[] }
-export type Lesson = { grade: GradeBand; orgs: LessonOrg[]; task: string; blocks: LessonBlock[] }
+export type Lesson = {
+  grade: GradeBand
+  orgs: LessonOrg[]
+  /** True only if a checked organization that takes teenagers has seats in an open invitation: only then the class can book. */
+  hasInvites: boolean
+  task: string
+  blocks: LessonBlock[]
+}
 
 export const LESSON_ORG_LIMIT = 3
 
@@ -37,6 +44,11 @@ export function pickLessonOrgs(orgs: LessonOrg[]): LessonOrg[] {
     .sort((a, b) => Number(a.o.isDemo) - Number(b.o.isDemo) || Number(b.o.openSlots > 0) - Number(a.o.openSlots > 0) || a.i - b.i)
     .slice(0, LESSON_ORG_LIMIT)
     .map(({ o }) => o)
+}
+
+/** A checked organization with seats left in an open invitation is the only thing a student can actually book. */
+export function hasOpenInvites(orgs: LessonOrg[]): boolean {
+  return orgs.some((o) => o.status === 'verified' && o.acceptsTeens && o.openSlots > 0)
 }
 
 /** Minutes of each part; they add up to one 45-minute lesson. */
@@ -54,19 +66,25 @@ const PLAN: [LessonBlock['kind'], number][] = [
  */
 export function buildLesson(grade: GradeBand, orgs: LessonOrg[], t: Dictionary['lesson'], hasGroupInvitations = false): Lesson {
   const picked = pickLessonOrgs(orgs)
+  const hasInvites = hasOpenInvites(orgs)
+  // A group invitation in the catalog (real, with a date) or a checked host with seats: either way there is something to book.
+  const canBook = hasInvites || hasGroupInvitations
   const task = t.blocks.task.byGrade[grade]
   const steps: Record<LessonBlock['kind'], string[]> = {
-    intro: t.blocks.intro.steps,
-    orgs: picked.length ? [...picked.map((o) => fill(t.blocks.orgs.item, { name: o.name })), t.blocks.orgs.invite] : [t.blocks.orgs.none],
+    intro: [...t.blocks.intro.steps, hasInvites ? t.blocks.intro.goal : t.blocks.intro.goalEmpty],
+    orgs: picked.length
+      ? [...picked.map((o) => fill(t.blocks.orgs.item, { name: o.name })), hasInvites ? t.blocks.orgs.invite : t.blocks.orgs.noSeats]
+      : [t.blocks.orgs.none],
     task: [task, ...t.blocks.task.steps],
     discuss: [t.blocks.discuss.byGrade[grade], ...t.blocks.discuss.steps],
-    book: hasGroupInvitations ? t.blocks.book.steps : [t.noGroupInvitations, t.withoutInvitations],
+    book: canBook ? t.blocks.book.steps : t.blocks.book.emptySteps,
   }
   let at = 0
   const blocks = PLAN.map(([kind, minutes]) => {
-    const block = { kind, from: at, to: at + minutes, title: t.blocks[kind].title, steps: steps[kind] }
+    const title = kind === 'book' && !canBook ? t.blocks.book.emptyTitle : t.blocks[kind].title
+    const block = { kind, from: at, to: at + minutes, title, steps: steps[kind] }
     at += minutes
     return block
   })
-  return { grade, orgs: picked, task, blocks }
+  return { grade, orgs: picked, hasInvites, task, blocks }
 }

@@ -25,10 +25,10 @@ export default async function PrivacyPage() {
         <p>{p.parents}</p>
       </section>
       <nav className="flex flex-col gap-3">
-        <Link className="font-semibold underline underline-offset-2" href={`/${locale}/me`}>
+        <Link className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2" href={`/${locale}/me`}>
           {p.meLink}
         </Link>
-        <Link className="font-semibold underline underline-offset-2" href={`/${locale}/rules`}>
+        <Link className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2" href={`/${locale}/rules`}>
           {p.rulesLink}
         </Link>
       </nav>

@@ -29,9 +29,12 @@ export default async function OpportunitiesPage() {
       <Suspense fallback={null}>
         <MyBookings locale={locale} dict={dict} />
       </Suspense>
-      <Suspense fallback={<Skeleton className="h-64 w-full" />}>
-        <OpenList locale={locale} dict={dict} />
-      </Suspense>
+      {/* Same height as the skeleton: the footer must not jump when the list (or "no invitations") arrives. */}
+      <div className="min-h-64">
+        <Suspense fallback={<Skeleton className="h-64 w-full" />}>
+          <OpenList locale={locale} dict={dict} />
+        </Suspense>
+      </div>
     </div>
   )
 }
