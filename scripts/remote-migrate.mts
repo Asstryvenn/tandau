@@ -7,7 +7,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs'
 import postgres from 'postgres'
-import { migrate, seedDemo } from './migrate.ts'
+import { migrate, seedDemo } from './migrate'
 
 if (existsSync('.env.local'))
   for (const line of readFileSync('.env.local', 'utf8').split('\n')) {
