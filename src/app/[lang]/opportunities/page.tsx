@@ -88,7 +88,17 @@ async function OpenList({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionar
             </li>
           ))}
         </ul>
-      ) : <p className="font-medium">{dict.opps.empty}</p>}
+      ) : (
+        <div className="space-y-2">
+          <p className="font-medium">{dict.opps.empty}</p>
+          <p className="text-sm text-muted">
+            {dict.opps.juryHint}{' '}
+            <Link href={`/${locale}/admin`} className="font-semibold text-accent underline underline-offset-4">
+              {dict.opps.juryLink}
+            </Link>
+          </p>
+        </div>
+      )}
       {!hasRealSeats ? <DemandForm t={{ demand: dict.demand, kinds: dict.kinds, interests: dict.interests, errors: dict.errors }} /> : null}
     </div>
   )
