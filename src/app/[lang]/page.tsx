@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getDictionary, getLocale } from '@/i18n/dictionaries'
 import { LinkButton } from '@/components/ui/Button'
+import { Guide } from '@/components/features/Guide'
 
 
 export default async function HomePage() {
@@ -10,6 +11,7 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-10">
+      <Guide t={dict.guide} startHref={`/${locale}/start`} />
       <section className="space-y-5">
         <p className="text-eyebrow text-accent">{dict.home.eyebrow}</p>
         <h1 className="text-display">{dict.home.title}</h1>
