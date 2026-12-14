@@ -10,22 +10,15 @@ import { DataBadge } from '@/components/ui/DataBadge'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { NeedSession } from '@/components/features/NeedSession'
 import { PrintButton } from '@/components/features/PrintButton'
+import '@/components/features/passport-print.css'
 
 export const metadata = { robots: { index: false } }
-
-/** On paper only the passport itself: no site header, footer or buttons; A4 with plain margins. */
-const PRINT_CSS = `@media print {
-  @page { size: A4; margin: 15mm; }
-  body > *:not(main), header, footer, nav, [data-print="hide"] { display: none !important; }
-  [data-print="sheet"] { color: #000; background: #fff; }
-}`
 
 export default async function PassportPage() {
   const locale = await getLocale()
   const dict = await getDictionary()
   return (
     <div className="space-y-6">
-      <style>{PRINT_CSS}</style>
       <Suspense fallback={<Skeleton className="h-64 w-full" />}>
         <Passport locale={locale} dict={dict} />
       </Suspense>
@@ -42,7 +35,7 @@ async function Passport({ locale, dict }: { locale: 'kk' | 'ru'; dict: Dictionar
   const nickname = rows.find((r) => r.nickname)?.nickname ?? null
   return (
     <div className="space-y-6" data-print="sheet" data-testid="passport">
-      <header className="space-y-2">
+      <header className="space-y-2" data-print="keep">
         <h1 className="text-display">{t.title}</h1>
         {nickname ? <p className="text-lg font-semibold">{fill(t.owner, { nickname })}</p> : null}
         <p className="text-muted">{t.lead}</p>
