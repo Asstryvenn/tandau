@@ -70,6 +70,9 @@ async function Me({ locale, dict, deleted }: { locale: 'kk' | 'ru'; dict: Dictio
           <LinkButton href={`/${locale}/opportunities`}>{dict.me.toOpps}</LinkButton>
         </div>
       )}
+      <LinkButton href={`/${locale}/passport`} variant="secondary" data-testid="passport-link">
+        {dict.passport.link}
+      </LinkButton>
       {next.afterMeeting ? (
         <section aria-labelledby="next-invitations" className="space-y-3" data-testid="next-invitations">
           <h2 id="next-invitations" className="text-title">{dict.me.nextTitle}</h2>
