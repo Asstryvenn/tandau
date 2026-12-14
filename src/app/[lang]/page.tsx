@@ -36,9 +36,11 @@ export default async function HomePage() {
           <h1 className="text-display">{dict.home.title}</h1>
           <p className="max-w-xl text-lg text-muted">{dict.home.lead}</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <LinkButton href={`/${locale}/start`} size="lg">
-              {dict.home.cta}
-            </LinkButton>
+            <span data-tour="start" className="inline-flex rounded-full">
+              <LinkButton href={`/${locale}/start`} size="lg">
+                {dict.home.cta}
+              </LinkButton>
+            </span>
             <span className="text-sm font-semibold text-muted">{dict.home.ctaNote}</span>
           </div>
         </div>
@@ -54,7 +56,7 @@ export default async function HomePage() {
           {TILES.map(([key, href]) => {
             const big = key === 'opps'
             return (
-              <li key={key} className={TILE_STYLE[key].split(' ').filter((c) => c.includes('span')).join(' ')}>
+              <li key={key} data-tour={key} className={`rounded-card ${TILE_STYLE[key].split(' ').filter((c) => c.includes('span')).join(' ')}`}>
                 <Link
                   href={`/${locale}${href}`}
                   className={`pressable flex h-full min-h-32 flex-col justify-between gap-3 rounded-card border p-4 sm:p-5 ${TILE_STYLE[key]

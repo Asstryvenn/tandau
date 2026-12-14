@@ -329,3 +329,33 @@ html[data-lite] [data-decor] {
 h2[id] {
   scroll-margin-top: 4.5rem;
 }
+
+/* Mascot tour: the target is lit, the page around it dims (one big box-shadow, no extra layers). */
+.tour-target {
+  position: relative;
+  z-index: 40;
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0 0 100vmax rgb(0 0 0 / 0.6);
+}
+.tour-box {
+  opacity: 0;
+  transition:
+    transform 0.5s var(--ease-out),
+    opacity 0.2s var(--ease-out);
+}
+.tour-box[data-placed] {
+  opacity: 1;
+}
+@keyframes mascot-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(4deg);
+  }
+}
+.tour-mascot {
+  animation: mascot-bob 1.6s ease-in-out infinite;
+}
