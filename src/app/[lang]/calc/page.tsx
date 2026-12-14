@@ -64,8 +64,11 @@ async function Calc({ query, locale, dict }: { query: Query; locale: 'kk' | 'ru'
       </div>
       <p className="text-sm text-muted">{c.medianHint}</p>
 
-      <section aria-labelledby="assumptions" className="space-y-3">
-        <h2 id="assumptions" className="text-title">{c.assumptionsTitle}</h2>
+      <details aria-labelledby="assumptions" className="group space-y-3 rounded-card border border-line p-4">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between">
+          <h2 id="assumptions" className="font-display text-lg font-semibold">{c.assumptionsTitle}</h2>
+          <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span>
+        </summary>
         <ul className="list-disc space-y-2 pl-5">
           {c.assumptions.map((a) => (
             <li key={a}>
@@ -79,13 +82,16 @@ async function Calc({ query, locale, dict }: { query: Query; locale: 'kk' | 'ru'
             </li>
           ))}
         </ul>
-      </section>
+      </details>
 
-      <section aria-labelledby="sources" className="space-y-4">
-        <h2 id="sources" className="text-title">{c.sourcesTitle}</h2>
+      <details aria-labelledby="sources" className="group space-y-4 rounded-card border border-line p-4">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between">
+          <h2 id="sources" className="font-display text-lg font-semibold">{c.sourcesTitle}</h2>
+          <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span>
+        </summary>
         <Sources title={c.stayTitle} data={home} dict={dict} />
         <Sources title={c.goTitle[away]} data={there} dict={dict} />
-      </section>
+      </details>
 
       <section className="space-y-3 rounded-3xl bg-surface p-5 shadow-card">
         <h2 className="text-title">{c.cta.title}</h2>
@@ -153,15 +159,29 @@ function SideCard({ tone, title, side, data, dict }: { tone: 'stay' | 'go'; titl
     <section className={cn('flex flex-col gap-4 rounded-3xl p-5', tone === 'stay' ? 'bg-stay-soft' : 'bg-go-soft')} data-path={tone}>
       <h2 className={cn('font-display text-2xl font-bold leading-tight', tone === 'stay' ? 'text-stay' : 'text-go')}>{title}</h2>
       {side.hasDemo ? <DataBadge dict={dict} isDemo /> : null}
+      <div className="space-y-1">
+        <p className="text-sm font-semibold">{c.rows.leftover}</p>
+        <p className={cn('font-display text-2xl font-bold tabular-nums sm:text-3xl', tone === 'stay' ? 'text-stay' : 'text-go')} data-testid={`leftover-${tone}`}>
+          {money(side.leftover)}
+        </p>
+      </div>
       <dl className="space-y-3">
         <Row label={c.rows.median} value={money(side.income)} />
-        <Row label={c.rows.start} value={side.start ? money(side.start) : c.noStart} muted={!side.start} />
-        {COST_ITEMS.map((i) => (
-          <Row key={i} label={c.rows[i]} value={i === 'rent_1room' && side.rentSkipped ? c.rentSkipped : money(data.costs[i])} muted={i === 'rent_1room' && side.rentSkipped} />
-        ))}
-        <Row label={c.rows.costs} value={money(side.costs)} strong />
-        <Row label={c.rows.leftover} value={money(side.leftover)} strong testId={`leftover-${tone}`} />
+        {data.median ? <DataBadge dict={dict} isDemo={false} asOf={data.median.source.asOf} geoLevel={data.median.geo} source={data.median.source} /> : null}
       </dl>
+      <details className="group rounded-field bg-bg/40">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 text-sm font-semibold">
+          {c.breakdown}
+          <span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span>
+        </summary>
+        <dl className="space-y-3 px-3 pb-3">
+          <Row label={c.rows.start} value={side.start ? money(side.start) : c.noStart} muted={!side.start} />
+          {COST_ITEMS.map((i) => (
+            <Row key={i} label={c.rows[i]} value={i === 'rent_1room' && side.rentSkipped ? c.rentSkipped : money(data.costs[i])} muted={i === 'rent_1room' && side.rentSkipped} />
+          ))}
+          <Row label={c.rows.costs} value={money(side.costs)} strong />
+        </dl>
+      </details>
       {side.leftoverBasis ? <p className="text-sm text-muted">{side.leftoverBasis === 'start' ? c.basisStart : c.basisMedian}</p> : null}
       {side.leftover && side.leftover.min < 0 ? <p className="text-sm">{c.negative}</p> : null}
     </section>
