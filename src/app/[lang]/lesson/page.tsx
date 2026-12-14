@@ -53,16 +53,22 @@ async function LessonPlan({ query, locale, dict }: { query: Promise<Record<strin
           </LinkButton>
         ))}
         <PrintButton label={t.print} />
+        <p className="basis-full text-sm text-muted">{t.printHint}</p>
       </nav>
       <article className="space-y-6 rounded-3xl bg-surface p-5 shadow-card print:shadow-none" data-testid="lesson">
         <h2 className="font-display text-2xl font-bold">
           {t.title} · {t.grades[grade]}
         </h2>
-        <ol className="space-y-6">
+        <ol className="space-y-3">
           {lesson.blocks.map((b) => (
-            <li key={b.kind} className="space-y-2" data-block={b.kind}>
-              <p className="text-eyebrow text-accent">{fill(t.minutes, { from: b.from, to: b.to })}</p>
-              <h3 className="text-lg font-bold">{b.title}</h3>
+            <li key={b.kind} className="rounded-card border border-line" data-block={b.kind}>
+              <details className="group" open={b.kind === 'book'}>
+                <summary className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-3">
+                  <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent tabular-nums">{fill(t.minutes, { from: b.from, to: b.to })}</span>
+                  <h3 className="flex-1 font-bold leading-snug">{b.title}</h3>
+                  <span aria-hidden="true" className="text-muted transition-transform group-open:rotate-180">⌄</span>
+                </summary>
+                <div className="space-y-2 border-t border-line px-4 py-3">
               <ul className="list-disc space-y-1 pl-5">
                 {b.steps.map((s) => (
                   <li key={s}>{s}</li>
@@ -95,6 +101,8 @@ async function LessonPlan({ query, locale, dict }: { query: Promise<Record<strin
                   {t.posterLink}
                 </LinkButton>
               ) : null}
+                </div>
+              </details>
             </li>
           ))}
         </ol>
