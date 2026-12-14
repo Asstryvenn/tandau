@@ -26,7 +26,7 @@ test('pages and API answer with security headers', async ({ page }) => {
     expect(h['content-security-policy'], path).not.toContain('unsafe-eval')
     expect(h['strict-transport-security'], path).toContain('max-age=63072000')
     expect(h['x-content-type-options'], path).toBe('nosniff')
-    expect(h['referrer-policy'], path).toBe('strict-origin-when-cross-origin')
+    expect(h['referrer-policy'], path).toBe('no-referrer')
     expect(h['permissions-policy'], path).toContain('geolocation=()')
     expect(h['permissions-policy'], path).toContain('camera=()')
   }

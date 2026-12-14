@@ -13,6 +13,14 @@ export type LessonOrg = {
   openSlots: number
 }
 
+type LessonInvitation = { id: string; groupFormat: string; isDemo: boolean; seatsLeft: number; startsAt: Date | null }
+
+export function pickLessonInvitations<T extends LessonInvitation>(invitations: T[]): T[] {
+  return invitations.filter((invitation) =>
+    !invitation.isDemo && invitation.groupFormat === 'group' && invitation.seatsLeft > 0 && invitation.startsAt !== null,
+  ).slice(0, 3)
+}
+
 export type LessonBlock = { kind: 'intro' | 'orgs' | 'task' | 'discuss' | 'book'; from: number; to: number; title: string; steps: string[] }
 export type Lesson = { grade: GradeBand; orgs: LessonOrg[]; task: string; blocks: LessonBlock[] }
 
@@ -44,7 +52,7 @@ const PLAN: [LessonBlock['kind'], number][] = [
  * A 45-minute homeroom lesson for one grade. Deterministic: the same grade and organizations give the same plan.
  * It ends with every student booking a real day at work, not with a talk about it.
  */
-export function buildLesson(grade: GradeBand, orgs: LessonOrg[], t: Dictionary['lesson']): Lesson {
+export function buildLesson(grade: GradeBand, orgs: LessonOrg[], t: Dictionary['lesson'], hasGroupInvitations = false): Lesson {
   const picked = pickLessonOrgs(orgs)
   const task = t.blocks.task.byGrade[grade]
   const steps: Record<LessonBlock['kind'], string[]> = {
@@ -52,7 +60,7 @@ export function buildLesson(grade: GradeBand, orgs: LessonOrg[], t: Dictionary['
     orgs: picked.length ? [...picked.map((o) => fill(t.blocks.orgs.item, { name: o.name })), t.blocks.orgs.invite] : [t.blocks.orgs.none],
     task: [task, ...t.blocks.task.steps],
     discuss: [t.blocks.discuss.byGrade[grade], ...t.blocks.discuss.steps],
-    book: t.blocks.book.steps,
+    book: hasGroupInvitations ? t.blocks.book.steps : [t.noGroupInvitations, t.withoutInvitations],
   }
   let at = 0
   const blocks = PLAN.map(([kind, minutes]) => {

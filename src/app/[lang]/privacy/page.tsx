@@ -19,6 +19,7 @@ export default async function PrivacyPage() {
         <p className="text-sm text-muted">{p.updated}</p>
       </header>
       <InfoBlocks blocks={p.blocks} />
+      <p>{p.demand}</p>
       <section className="space-y-2 border-l-4 border-stay pl-4">
         <h2 className="text-xl font-bold">{p.parentsTitle}</h2>
         <p>{p.parents}</p>

@@ -79,8 +79,8 @@ export function securityHeaders(mode: Mode = {}): { key: string; value: string }
     // Two years, subdomains included. Browsers ignore it on plain http://localhost.
     { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
-    // Parent and sign-in pages also set no-referrer themselves (decision 43).
-    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    // No Referer anywhere: invitation, parent and sign-in links carry tokens or ids (decisions 43 and 114).
+    { key: 'Referrer-Policy', value: 'no-referrer' },
     { key: 'Permissions-Policy', value: PERMISSIONS_POLICY },
     // For browsers without frame-ancestors.
     { key: 'X-Frame-Options', value: 'DENY' },
