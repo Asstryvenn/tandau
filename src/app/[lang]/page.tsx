@@ -6,7 +6,6 @@ import { Pass } from '@/components/ui/Pass'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { Skyline } from '@/components/ui/Skyline'
 import { OpenCounter } from '@/components/features/OpenCounter'
-import { FactsList } from '@/components/features/FactsList'
 
 const PLACE_ID = 'temirtau'
 const HOME_FORMATS = ['job_shadow', 'micro_task', 'mentor_call'] as const
@@ -28,6 +27,34 @@ export default async function HomePage() {
           </LinkButton>
           <span className="text-sm font-semibold text-muted">{dict.home.ctaNote}</span>
         </div>
+      </section>
+
+      <section aria-labelledby="quick-title" className="space-y-3">
+        <h2 id="quick-title" className="text-eyebrow text-muted">
+          {dict.quick.title}
+        </h2>
+        <ul className="grid grid-cols-2 gap-3">
+          {(
+            [
+              ['opps', '/opportunities'],
+              ['map', '/opportunities/map'],
+              ['calc', '/calc'],
+              ['ladder', '/ladder'],
+            ] as const
+          ).map(([key, href]) => (
+            <li key={key}>
+              <Link
+                href={`/${locale}${href}`}
+                className="pressable flex h-full min-h-28 flex-col justify-between gap-2 rounded-card border border-line bg-surface p-4 hover:border-accent"
+              >
+                <span className="font-display text-base font-semibold leading-tight">
+                  {dict.quick[key].title} <span aria-hidden="true" className="text-accent">→</span>
+                </span>
+                <span className="text-sm text-muted">{dict.quick[key].text}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <Pass
@@ -69,16 +96,6 @@ export default async function HomePage() {
             </li>
           ))}
         </ol>
-      </section>
-
-      <section aria-labelledby="facts-title" className="space-y-3">
-        <h2 id="facts-title" className="text-title">
-          {dict.home.factsTitle}
-        </h2>
-        <p className="text-sm text-muted">{dict.home.factsNote}</p>
-        <Suspense fallback={<Skeleton className="h-48 w-full" />}>
-          <FactsList dict={dict} locale={locale} placeId={PLACE_ID} />
-        </Suspense>
       </section>
 
       <section className="space-y-4 border-l-4 border-go pl-4">

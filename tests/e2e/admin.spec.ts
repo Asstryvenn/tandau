@@ -22,11 +22,11 @@ test('jury demo login: quick demo appears in the lists, reset removes it, real h
   await expect(page.getByText('Пока ни одной.')).toBeVisible()
 })
 
-test('home shows checked numbers, each with a source link', async ({ page }) => {
-  await page.goto('/kk')
+test('the facts page shows checked numbers, each with a source link', async ({ page }) => {
+  await page.goto('/kk/facts')
   await expect(page.getByRole('heading', { name: 'Сандар не дейді' })).toBeVisible()
   await expect(page.getByText('−5,2%')).toBeVisible()
-  const sources = page.locator('#facts-title ~ ul a[href^="https://"]')
+  const sources = page.locator('#facts-title ~ * a[href^="https://"]')
   await expect(sources).toHaveCount(5)
   const width = await page.evaluate(() => document.documentElement.scrollWidth)
   expect(width).toBeLessThanOrEqual(page.viewportSize()!.width)
